@@ -50,11 +50,21 @@ for (const filename of files) {
       post.image.height <= 0)
   )
     throw new Error(`Blog images need a public path, alt text and positive dimensions: ${filename}`);
+  const series = post.series;
+  if (
+    series != null &&
+    (typeof series.name !== "string" ||
+      !series.name.trim() ||
+      !Number.isInteger(series.part) ||
+      series.part < 1)
+  )
+    throw new Error(`Blog series need a name and positive part number: ${filename}`);
   entries.push({
     slug,
     title: post.title,
     description: post.description,
     category: post.category,
+    seriesLabel: series ? `${series.name} · Post ${series.part}` : null,
     published: post.published,
     publishedAt: post.publishedAt || null,
     projectSlug: post.projectSlug || null,

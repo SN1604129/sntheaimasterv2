@@ -1,4 +1,9 @@
-import { projects, featuredProjects, moreProjects } from "@/content/projects";
+import {
+  projects,
+  featuredProjects,
+  moreProjects,
+  undergraduateThesis,
+} from "@/content/projects";
 import { ProjectsBrowser } from "@/components/projects-browser";
 import { Icon } from "@/components/icon";
 import { pageMetadata } from "@/lib/metadata";
@@ -40,14 +45,14 @@ export default function ProjectsPage() {
       </header>
       <ProjectsBrowser projects={ordered} />
       <section
-        className="project-research-more"
-        aria-labelledby="project-research-title"
+        className="project-more"
+        aria-labelledby="project-more-title"
       >
         <div className="subsection-heading">
-          <h2 id="project-research-title">Further research & explorations.</h2>
+          <h2 id="project-more-title">Additional projects</h2>
         </div>
         <div className="more-projects">
-          {moreProjects.map((project) => (
+          {[...moreProjects, undergraduateThesis].map((project) => (
             <article className="small-project" key={project.title}>
               <div className="small-project-top">
                 <p className="eyebrow">{project.category}</p>

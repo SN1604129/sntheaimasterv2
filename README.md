@@ -30,7 +30,7 @@ The production build uses Webpack for portable MDX compilation; development uses
 
 | Path | Purpose |
 | --- | --- |
-| `/` | Engineering hero, selected work, more projects, research, experience, services and contact |
+| `/` | Engineering hero, university projects, industry and independent work, experience, services and contact |
 | `/projects` | Filterable university, industry and client project index |
 | `/projects/healthcare-nlp` | Healthcare NLP application case study |
 | `/projects/ros2-robot-vision` | Physical robot/classifier case study |
@@ -40,12 +40,12 @@ The production build uses Webpack for portable MDX compilation; development uses
 | `/work-with-me` | Services, process, Stix example and enquiry form |
 | `/blog` | Searchable editorial blog with topic filters |
 | `/blog/feed.xml` | RSS feed of published articles |
-| `/blog/why-my-vision-language-model-missed-small-document-edits` | Clearly labelled draft; noindex until reviewed |
+| `/blog/why-my-vision-language-model-missed-small-document-edits` | Document-forensics field note with a synthetic example |
 | `/resume` | Web resume and PDF view/download links |
 | `/privacy` | Enquiry, analytics and local preference data handling |
 | `/sitemap.xml`, `/robots.txt`, `/opengraph-image` | Generated SEO assets |
 
-Legacy `/contact` and `/research` links redirect to the new destinations. Other removed routes return a real 404.
+Legacy `/contact` and `/research` links redirect to the enquiry form and university projects, respectively. Other removed routes return a real 404.
 
 ## Edit content and add projects
 
@@ -56,7 +56,6 @@ Authored content lives under `content/`:
 | `profile.ts` | Identity, contact, skills and timeline |
 | `pages.ts` | Homepage, services and writing copy |
 | `projects.ts` + `project-additions.json` | Existing case studies, new projects and homepage priorities |
-| `research.ts` | TRACE and publications |
 | `services.ts` | Services, deliverables, process and enquiry choices |
 | `blog.ts` + `posts/*.mdx` + `posts/*.json` | Article body, metadata and publication state |
 | `resume.json` | Source for the PDF and web resume |
@@ -141,10 +140,12 @@ Use [Vercel's current domain guide](https://vercel.com/docs/domains/working-with
 
 The layout includes `@vercel/analytics/next` on Vercel. Enable Web Analytics in the dashboard and redeploy, following [Vercel's setup guide](https://vercel.com/docs/analytics/quickstart).
 
+To display visitor counts on published articles, set `VERCEL_ANALYTICS_TOKEN` and `VERCEL_ANALYTICS_PROJECT_ID` as server-side environment variables. Set `VERCEL_ANALYTICS_TEAM_ID` for team-owned projects. The site displays the aggregate production visitor count reported for each article. The dashboard and API use the same visit data. [Vercel Web Analytics API](https://vercel.com/docs/analytics/web-analytics-api)
+
 On provider-accepted submissions, the form emits **`Enquiry submitted`** with the service category only. Names, emails, organisations and messages are not sent in custom events. Confirm [custom-event availability for your plan](https://vercel.com/docs/analytics/custom-events). Non-identifying project, article, resume and repository actions are also tracked. Analytics failure does not interrupt navigation or enquiry delivery.
 
 ## SEO and accessibility
 
-Includes per-page canonical metadata, Open Graph/Twitter cards, a generated 1200×630 image, Person JSON-LD, sitemap and robots. The draft post stays noindex. Local Inter fonts, semantic landmarks, labelled controls, visible focus, skip navigation, reduced-motion support, responsive layouts and contrasting dark/light palettes are implemented.
+Includes per-page canonical metadata, Open Graph/Twitter cards, a generated 1200×630 image, Person JSON-LD, sitemap and robots. Unpublished posts use noindex. Local Inter fonts, semantic landmarks, labelled controls, visible focus, skip navigation, reduced-motion support, responsive layouts and contrasting dark/light palettes are implemented.
 
 Every missing fact, permission, screenshot and account-setup item is recorded in [TODO.md](TODO.md).

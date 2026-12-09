@@ -3,6 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { posts, getPost, formatPostDate } from "@/content/blog";
 import { ArticleActions } from "@/components/article-actions";
+import { ArticleVisitors } from "@/components/article-visitors";
 import { BrandMark } from "@/components/brand";
 import { profile } from "@/content/profile";
 import { pageMetadata } from "@/lib/metadata";
@@ -47,6 +48,10 @@ export default async function BlogPostPage({
   const post = getPost((await params).slug);
   if (!post) notFound();
   const { default: Content } = await post.load();
+  const portrait = post.image && post.image.width < post.image.height;
+  const showVisitors = post.published && Boolean(
+    process.env.VERCEL_ANALYTICS_TOKEN && process.env.VERCEL_ANALYTICS_PROJECT_ID,
+  );
   const structuredData = [
     ...(post.published ? [{ "@context": "https://schema.org", "@type": "BlogPosting", headline: post.title, description: post.description, datePublished: post.publishedAt, author: { "@type": "Person", name: profile.name, url: profile.url }, publisher: { "@type": "Person", name: profile.name, url: profile.url }, mainEntityOfPage: `${profile.url}/blog/${post.slug}`, image: new URL(post.image?.src || "/opengraph-image", profile.url).href, keywords: post.keywords.join(", ") }] : []),
     ...(post.faq.length ? [{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: post.faq.map((item) => ({ "@type": "Question", name: item.question, acceptedAnswer: { "@type": "Answer", text: item.answer } })) }] : []),
@@ -59,7 +64,9 @@ export default async function BlogPostPage({
       </Link>
       <header className="article-header">
         <div className="post-meta">
-          <span>{post.category}</span>
+          <span className={post.seriesLabel ? "eyebrow" : undefined}>
+            {post.seriesLabel || post.category}
+          </span>
           <span className="status-tag">{post.status}</span>
         </div>
         <h1>{post.title}</h1>
@@ -74,17 +81,19 @@ export default async function BlogPostPage({
               </time>
             </>
           )}
+          {showVisitors && <ArticleVisitors key={post.slug} slug={post.slug} />}
         </p>
         {post.tags.length > 0 && <ul className="tag-list article-tags" aria-label="Article topics">{post.tags.map((tag) => <li key={tag}>{tag}</li>)}</ul>}
       </header>
       {post.image && (
         <figure className="article-cover">
           <Image
+            className={portrait ? "article-image-portrait" : undefined}
             src={post.image.src}
             alt={post.image.alt}
             width={post.image.width}
             height={post.image.height}
-            sizes="(max-width: 850px) calc(100vw - 40px), 810px"
+            sizes={portrait ? "(max-width: 480px) calc(100vw - 40px), 440px" : "(max-width: 850px) calc(100vw - 40px), 810px"}
             preload
           />
         </figure>

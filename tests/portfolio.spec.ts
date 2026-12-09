@@ -3,7 +3,6 @@ import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 
 const additions: { slug: string; published?: boolean }[] = JSON.parse(readFileSync(new URL("../content/project-additions.json", import.meta.url), "utf8"));
-const draftMetadata = JSON.parse(readFileSync(new URL("../content/posts/why-my-vision-language-model-missed-small-document-edits.json", import.meta.url), "utf8"));
 
 const routes = [
   "/",
@@ -17,6 +16,7 @@ const routes = [
   ...additions.filter((project) => project.published !== false).map((project) => `/projects/${project.slug}`),
   "/blog",
   "/blog/ai-for-small-business-sydney-2026",
+  "/blog/two-years-at-macquarie-why-its-not-enough",
   "/blog/why-my-vision-language-model-missed-small-document-edits",
   "/resume",
   "/privacy",
@@ -56,7 +56,7 @@ test("all routes render semantic pages at 375px, 768px and 1440px without overfl
   }
 });
 
-test("first published article has the supplied SEO metadata, matching FAQ schema and publication links", async ({ page, request }) => {
+test("small-business article has the supplied SEO metadata, matching FAQ schema and publication links", async ({ page, request }) => {
   const path = "/blog/ai-for-small-business-sydney-2026";
   await page.goto(path);
   await expect(page).toHaveTitle("AI for Small Business in Sydney: A Practical 2026 Guide");
@@ -77,8 +77,8 @@ test("first published article has the supplied SEO metadata, matching FAQ schema
   expect(schemas.find((schema) => schema["@type"] === "BlogPosting").image).toBe(`https://sntheaimaster.com${imagePath}`);
   expect(schemas.find((schema) => schema["@type"] === "FAQPage").mainEntity).toHaveLength(4);
   await page.goto("/blog");
-  await expect(page.locator(".editorial-card").first()).toContainText("AI for Small Business in Sydney");
-  await expect(page.locator(".editorial-card").first().locator("img")).toBeVisible();
+  const card = page.locator(".editorial-card").filter({ has: page.getByRole("heading", { name: "AI for Small Business in Sydney: A Practical 2026 Guide" }) });
+  await expect(card.locator("img")).toBeVisible();
   expect((await request.get(imagePath)).headers()["content-type"]).toContain("image/png");
   expect(await (await request.get("/blog/feed.xml")).text()).toContain(`https://sntheaimaster.com${path}`);
   expect(await (await request.get("/sitemap.xml")).text()).toContain(`https://sntheaimaster.com${path}`);
@@ -104,12 +104,12 @@ test("mobile navigation, keyboard focus and persistent theme work", async ({
   ).toHaveAttribute("aria-expanded", "true");
   await page
     .getByRole("navigation", { name: "Mobile navigation" })
-    .getByRole("link", { name: "Research" })
+    .getByRole("link", { name: "University Projects" })
     .click();
   await expect(
     page.getByRole("button", { name: "Open navigation" }),
   ).toHaveAttribute("aria-expanded", "false");
-  await expect(page).toHaveURL(/#research$/);
+  await expect(page).toHaveURL(/#projects$/);
 });
 
 test("WCAG AA checks pass on every route in dark and light mode", async ({
@@ -237,7 +237,7 @@ test("resume, SEO endpoints, missing routes and legacy redirects respond correct
   expect(feed.status()).toBe(200);
   expect(feed.headers()["content-type"]).toContain("application/rss+xml");
   const feedBody = await feed.text();
-  if (!draftMetadata.published) expect(feedBody).not.toContain("/blog/why-my-vision-language-model-missed-small-document-edits");
+  expect(feedBody).toContain("/blog/why-my-vision-language-model-missed-small-document-edits");
   expect((await request.get("/brand/sn-the-ai-master-dark.svg")).status()).toBe(
     200,
   );
@@ -246,6 +246,9 @@ test("resume, SEO endpoints, missing routes and legacy redirects respond correct
   const contact = await request.get("/contact", { maxRedirects: 0 });
   expect(contact.status()).toBe(308);
   expect(contact.headers().location).toBe("/work-with-me#enquiry");
+  const research = await request.get("/research", { maxRedirects: 0 });
+  expect(research.status()).toBe(308);
+  expect(research.headers().location).toBe("/#projects");
 });
 
 test("university projects lead the homepage and the project index filters by real work", async ({
@@ -257,6 +260,7 @@ test("university projects lead the homepage and the project index filters by rea
     "Healthcare NLP System",
     "ROS2 Robot Vision & Navigation",
   ]);
+  await expect(page.locator("#projects").getByRole("heading", { name: "Infectious-Disease Recognition" })).toBeVisible();
   await page.goto("/projects");
   await expect(page.getByRole("group", { name: "Filter projects" }).getByRole("button")).toHaveText([
     "All work", "Industry", "Client", "University",
@@ -277,7 +281,7 @@ test("university projects lead the homepage and the project index filters by rea
   await expect(page.locator("#role")).toContainText("chatbot support");
 });
 
-test("blog search, topic filtering and article links work with draft previews", async ({
+test("blog search, topic filtering and article links work for published posts", async ({
   page,
 }) => {
   await page.goto("/blog");
@@ -299,7 +303,7 @@ test("blog search, topic filtering and article links work with draft previews", 
   await expect(
     page.getByRole("link", { name: "Explore the project behind this note" }),
   ).toHaveAttribute("href", "/projects/truuth-document-forensics");
-  if (!draftMetadata.published) await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "index, follow");
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.getByRole("button", { name: "Copy article link" }).click();
   await expect(page.getByRole("button", { name: "Link copied" })).toBeVisible();

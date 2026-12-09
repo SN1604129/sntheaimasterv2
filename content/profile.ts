@@ -23,7 +23,7 @@ export const profile = {
 
 export const navigation = [
   { label: "Projects", href: "/projects" },
-  { label: "Research", href: "/#research" },
+  { label: "University Projects", href: "/#projects" },
   { label: "About", href: "/#about" },
   { label: "Blog", href: "/blog" },
 ];
@@ -78,7 +78,7 @@ export const timeline = [
     title: "Master of Information Technology",
     organisation: "Macquarie University · Artificial Intelligence",
     description:
-      "Research and applied work across language models, computer vision and AI systems.",
+      "Coursework and projects across language models, computer vision and AI systems.",
   },
   {
     date: "2017–2022",

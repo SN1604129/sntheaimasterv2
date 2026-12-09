@@ -9,17 +9,19 @@ import {
   featuredProjects,
   industryProject,
   moreProjects,
+  undergraduateThesis,
 } from "@/content/projects";
-import { publications, research } from "@/content/research";
 import { listedPosts } from "@/content/blog";
 import { services } from "@/content/services";
 import { pageMetadata } from "@/lib/metadata";
 
 export const metadata = pageMetadata(
   "AI Engineer in Sydney",
-  "Sudipta Nath builds LLM, RAG and multimodal systems. Explore a tested document-forensics pipeline, a live cafe platform, multilingual AI and research.",
+  "Sudipta Nath builds LLM, RAG and multimodal systems. Explore university projects in multilingual AI, clinical NLP and robotics alongside industry and client work.",
   "/",
 );
+
+const universityProjects = featuredProjects.filter((project) => project.group === "University");
 
 export default function HomePage() {
   const personSchema = {
@@ -149,7 +151,7 @@ export default function HomePage() {
           }
         />
         <div className="featured-grid">
-          {featuredProjects.map((project, index) => (
+          {universityProjects.map((project, index) => (
             <article
               className={`featured-project ${index === 0 ? "featured-lead" : ""} reveal`}
               key={project.slug}
@@ -188,6 +190,15 @@ export default function HomePage() {
               </div>
             </article>
           ))}
+        </div>
+        <div className="more-projects university-thesis">
+          <article className="small-project">
+            <div className="small-project-top">
+              <p className="eyebrow">{undergraduateThesis.category}</p>
+            </div>
+            <h3>{undergraduateThesis.title}</h3>
+            <p>{undergraduateThesis.description}</p>
+          </article>
         </div>
       </section>
 
@@ -268,80 +279,23 @@ export default function HomePage() {
       </section>
 
       <section
-        className="research-section"
-        id="research"
-        aria-labelledby="research-heading"
-      >
-        <div className="section container">
-          <SectionHeading
-            id="research-heading"
-            number="02"
-            label={home.research.label}
-            title={home.research.title}
-            description={home.research.description}
-          />
-          <div className="research-layout">
-            <article className="research-feature">
-              <p className="eyebrow">Research project</p>
-              <h3>
-                {research.title}
-                <span>{research.expansion}</span>
-              </h3>
-              <p>{research.description}</p>
-              <div className="research-methods">
-                <span>Neurosymbolic reasoning</span>
-                <span>LTL / SAT verification</span>
-              </div>
-              <p className="research-supervision">{research.supervision}</p>
-              <p className="fine-print">{research.note}</p>
-            </article>
-            <div className="publications">
-              <p className="eyebrow">Published work</p>
-              {publications.map((publication) => (
-                <article className="publication" key={publication.year}>
-                  <span className="publication-year">{publication.year}</span>
-                  <div>
-                    <p className="publication-venue">{publication.publisher}</p>
-                    <h3>
-                      {publication.href ? (
-                        <a
-                          href={publication.href}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          {publication.title} <Icon name="external" />
-                        </a>
-                      ) : (
-                        publication.title
-                      )}
-                    </h3>
-                    <p>{publication.description}</p>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section
         className="section container"
         id="about"
         aria-labelledby="about-heading"
       >
         <SectionHeading
           id="about-heading"
-          number="03"
+          number="02"
           label={home.about.label}
           title={home.about.title}
         />
         <div className="about-layout">
           <figure className="about-portrait">
             <Image
-              src="/images/sudipta-nath-about-777fa2b8.jpeg"
-              alt="Sudipta Nath outdoors wearing headphones"
-              width={2316}
-              height={3088}
+              src="/images/sudipta-nath-graduation.png"
+              alt="Sudipta Nath shaking hands during his graduation ceremony"
+              width={1600}
+              height={1068}
               sizes="(max-width: 320px) calc(100vw - 40px), 280px"
             />
           </figure>
@@ -372,6 +326,29 @@ export default function HomePage() {
             ))}
           </ol>
         </div>
+        <figure className="graduation-banner">
+          <video
+            aria-labelledby="graduation-banner-caption"
+            width={1696}
+            height={768}
+            autoPlay
+            muted
+            loop
+            playsInline
+            controls
+          >
+            <source
+              src="/videos/sudipta-nath-graduation.mp4"
+              type="video/mp4"
+            />
+            <a href="/videos/sudipta-nath-graduation.mp4">
+              Open the graduation video
+            </a>
+          </video>
+          <figcaption id="graduation-banner-caption">
+            Macquarie University graduation
+          </figcaption>
+        </figure>
       </section>
 
       <section
@@ -398,7 +375,7 @@ export default function HomePage() {
             <article key={post.slug}>
               {post.image && (
                 <Image
-                  className="home-journal-cover"
+                  className={post.image.width < post.image.height ? "home-journal-cover article-image-portrait" : "home-journal-cover"}
                   src={post.image.src}
                   alt={post.image.alt}
                   width={post.image.width}
@@ -407,7 +384,9 @@ export default function HomePage() {
                 />
               )}
               <div className="post-meta">
-                <span>{post.category}</span>
+                <span className={post.seriesLabel ? "eyebrow" : undefined}>
+                  {post.seriesLabel || post.category}
+                </span>
                 <span>{post.readingTime}</span>
                 {!post.published && (
                   <span className="status-tag">Draft preview</span>
@@ -440,7 +419,7 @@ export default function HomePage() {
         <div className="section container">
           <SectionHeading
             id="services-heading"
-            number="04"
+            number="03"
             label={home.services.label}
             title={home.services.title}
             description={home.services.description}

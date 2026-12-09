@@ -32,21 +32,12 @@ Every outstanding factual or account-setup placeholder is listed below. Repeated
 - [ ] **TODO: Failure and fix.** Supply a real transcript, the state/inference change, and the check demonstrating the fix.
 - [ ] **TODO: Demo evidence.** Add real screenshots or a recording with synthetic dialogue and an explanation of local hardware requirements.
 
-## Additional projects and research
+## Additional projects
 
 - [ ] **TODO: ROS2.** Add the exact project repository. The current link deliberately goes to your profile.
 - [ ] **TODO: NeMA-LC / NeMA-Lite.** Add exact repositories and verified research status. No completion date or benchmark improvement is assumed.
 - [ ] **TODO: StressTwinNet.** Add a shareable repository; keep its in-progress status accurate.
 - [ ] **TODO: Infectious-disease thesis.** Add its repository, dataset and evaluation split so the reported approximately 92% accuracy has context.
-- [ ] **TODO: TRACE.** Confirm current status and add a permitted repository, paper or research link. The known method and Dr. Xi Zheng's supervision are already included.
-- [ ] **TODO: IEEE publication.** Add the exact title, author list and DOI/paper URL in `content/research.ts` and the resume source.
-- [ ] **TODO: Taylor & Francis publication.** Add the exact title, author list and DOI/paper URL in the same sources. Current paper headings are descriptive labels.
-
-## Blog draft
-
-- [ ] **TODO: Review the placeholder article.** Review the prose against your experience and employer disclosure limits.
-- [ ] **TODO: Add evidence.** Supply a synthetic before/after example, permitted input/decision-logic explanation, test protocol, genuine-control count and limitations. These overlap the Truuth evidence tasks above.
-- [ ] **TODO: Publish only when ready.** Review the article and use `npm run blog:publish -- article-slug` after editing its MDX and JSON metadata; the publication date, estimated reading time, indexing and sitemap inclusion update automatically.
 
 The ranked future-project recommendations in `PORTFOLIO_ANALYSIS.md` are a separate roadmap. The agent/MCP demo has not been fabricated as existing work.
 

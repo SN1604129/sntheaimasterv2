@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     template: `%s | ${profile.name}`,
   },
   description:
-    "AI Engineer in Sydney building LLM, RAG and multimodal systems. Explore tested engineering work, research and custom AI services by Sudipta Nath.",
+    "AI Engineer in Sydney building LLM, RAG and multimodal systems. Explore Sudipta Nath’s university projects, industry work and custom AI services.",
   applicationName: "SN The AI Master — Sudipta Nath",
   authors: [{ name: profile.name, url: profile.url }],
   creator: profile.name,

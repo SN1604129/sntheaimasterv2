@@ -27,7 +27,7 @@ const config = {
         destination: "/work-with-me#enquiry",
         permanent: true,
       },
-      { source: "/research", destination: "/#research", permanent: true },
+      { source: "/research", destination: "/#projects", permanent: true },
     ];
   },
 };

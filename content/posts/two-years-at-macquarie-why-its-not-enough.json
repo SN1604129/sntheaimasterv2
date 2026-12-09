@@ -1,0 +1,19 @@
+{
+  "title": "Two Years at Macquarie, and Why It Isn't Enough",
+  "seoTitle": "Two Years at Macquarie, and Why It Isn't Enough",
+  "description": "Use the lessons from my Macquarie Master of IT (AI) and a 12-week practice plan to build a stronger AI portfolio and prepare for interviews.",
+  "category": "Crack AI Interviews",
+  "series": {
+    "name": "Crack AI Interviews",
+    "part": 1
+  },
+  "image": {
+    "src": "/images/blog/macquarie-graduation-cap-toss.jpeg",
+    "alt": "Sudipta Nath tossing his graduation cap outdoors at Macquarie University",
+    "width": 1152,
+    "height": 2048
+  },
+  "tags": ["Crack AI Interviews", "Career", "AI Engineering"],
+  "published": true,
+  "publishedAt": "2026-12-10"
+}

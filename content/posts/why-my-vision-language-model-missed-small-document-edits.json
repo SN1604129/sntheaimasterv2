@@ -1,8 +1,14 @@
 {
   "title": "Why my vision-language model missed small document edits",
-  "description": "A draft field note on patch averaging, lost forensic signals and the engineering around a multimodal model.",
+  "description": "How patch averaging hid small document edits, how I changed the pipeline, and what benchmarking across 12 versions taught me.",
   "category": "Multimodal AI",
-  "published": false,
-  "publishedAt": null,
+  "image": {
+    "src": "/images/blog/document-forensics-loupe.jpg",
+    "alt": "An inspection loupe magnifies a faint mark on synthetic documents beneath a mint grid.",
+    "width": 1672,
+    "height": 941
+  },
+  "published": true,
+  "publishedAt": "2026-12-10",
   "projectSlug": "truuth-document-forensics"
 }

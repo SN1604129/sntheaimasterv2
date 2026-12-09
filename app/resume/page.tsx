@@ -5,7 +5,7 @@ import { pageMetadata } from "@/lib/metadata";
 
 export const metadata = pageMetadata(
   "Resume",
-  "Download Sudipta Nath’s resume: AI engineering experience at Truuth, applied LLM projects, research and education in Sydney.",
+  "Download Sudipta Nath’s resume with AI engineering experience at Truuth, university projects and education in Sydney.",
   "/resume",
 );
 

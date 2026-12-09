@@ -328,10 +328,20 @@ export const industryProject = projects.find(
   (project) => project.slug === "truuth-document-forensics",
 )!;
 
+export const undergraduateThesis = {
+  title: "Infectious-Disease Recognition",
+  category: "CUET undergraduate thesis",
+  description:
+    "Transfer learning for image classification. The undergraduate thesis reported approximately 92% accuracy, with dataset and split details yet to be documented.",
+  href: "https://github.com/SN1604129",
+  linkLabel: "GitHub profile",
+  status: null,
+};
+
 export const moreProjects = [
   {
     title: "NeMA-LC / NeMA-Lite",
-    category: "Transformer research",
+    category: "Long-context modelling",
     description:
       "Memory-augmented transformers exploring long-context reasoning.",
     tags: ["Transformers", "Neural memory"],
@@ -348,16 +358,6 @@ export const moreProjects = [
     href: "https://github.com/SN1604129",
     linkLabel: "GitHub profile", // TODO: Add the StressTwinNet repository when shareable.
     status: "In progress",
-  },
-  {
-    title: "Infectious-Disease Recognition",
-    category: "Undergraduate thesis",
-    description:
-      "Transfer learning for infectious-disease recognition. Approximately 92% accuracy reported in the undergraduate thesis; dataset and split context still to be documented.",
-    tags: ["Transfer learning", "Image classification"],
-    href: "https://github.com/SN1604129",
-    linkLabel: "GitHub profile", // TODO: Add the thesis repository and dataset/split details for the reported accuracy.
-    status: null,
   },
 ];
 

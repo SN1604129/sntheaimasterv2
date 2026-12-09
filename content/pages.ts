@@ -1,4 +1,4 @@
-/** Authored page copy. Projects, profile, research, services and posts have dedicated data files. */
+/** Authored page copy. Projects, profile, services and posts have dedicated data files. */
 export const home = {
   eyebrow: "Sudipta Nath / AI Engineer",
   headline: {
@@ -8,19 +8,14 @@ export const home = {
   description:
     "LLMs, RAG and multimodal AI, with evaluation built into the workflow. Explore my university projects in language models, clinical NLP and physical robotics.",
   selected: {
-    label: "Selected university projects",
-    title: "From the model to the whole system.",
+    label: "Macquarie University and CUET",
+    title: "University projects",
     description:
-      "Language models. Clinical NLP. A physical robot. Three different problems, with the engineering made visible.",
+      "Projects from my master’s and undergraduate degrees in multilingual AI, clinical NLP, robotics and image classification.",
   },
   more: {
-    title: "More explorations.",
-    description: "Applied ML, robotics & research",
-  },
-  research: {
-    label: "Research & publications",
-    title: "Curiosity, with a method.",
-    description: "Research in reasoning, memory and applied machine learning.",
+    title: "Independent projects",
+    description: "Language modelling and multimodal AI",
   },
   about: {
     label: "About & experience",

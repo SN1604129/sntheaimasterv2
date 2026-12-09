@@ -13,6 +13,7 @@ export type BlogPost = {
   title: string;
   description: string;
   category: string;
+  seriesLabel: string | null;
   published: boolean;
   publishedAt: string | null;
   projectSlug: string | null;

@@ -39,9 +39,6 @@ for project in data['projects']:
     if project.get('link'):
         title = f'<link href="{project["link"]}">{title}</link>'
     story.append(p(f'<b>{title}.</b> {text(project["detail"])}'))
-story.append(p('RESEARCH & PUBLICATIONS', 'ResumeSection'))
-for item in data['research'] + data['publications']:
-    story.append(p(text(item)))
 story.append(p('EDUCATION', 'ResumeSection'))
 for item in data['education']:
     story.append(p(f'<b>{text(item["degree"])}</b><br/>{text(item["institution"])} | {text(item["date"])}'))

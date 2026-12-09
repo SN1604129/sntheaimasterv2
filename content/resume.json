@@ -36,15 +36,11 @@
     {
       "name": "ROS2 Robot Vision & Navigation",
       "detail": "MobileNetV3-Large classifier on a physical robot with SEARCH, ALIGN, APPROACH and ARRIVED states."
+    },
+    {
+      "name": "Infectious-Disease Recognition",
+      "detail": "CUET undergraduate thesis applying transfer learning to image classification."
     }
-  ],
-  "research": [
-    "TRACE: neurosymbolic causal reasoning for autonomous-driving crash scenarios with LTL/SAT verification; supervised by Dr. Xi Zheng, Macquarie University.",
-    "NeMA-LC / NeMA-Lite: memory-augmented transformers for long-context reasoning. StressTwinNet: multimodal physiological stress modelling (in progress)."
-  ],
-  "publications": [
-    "IEEE ETCCE 2020: CNN face-recognition attendance system.",
-    "Taylor & Francis 2023: predicting student satisfaction with e-learning."
   ],
   "education": [
     {

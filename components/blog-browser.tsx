@@ -11,6 +11,7 @@ export type ArticleSummary = {
   title: string;
   description: string;
   category: string;
+  seriesLabel: string | null;
   published: boolean;
   dateLabel: string | null;
   readingTime: string;
@@ -82,12 +83,15 @@ export function BlogBrowser({ articles }: { articles: ArticleSummary[] }) {
             {post.image ? (
               <div className="article-card-cover">
                 <Image
+                  className={post.image.width < post.image.height ? "article-image-portrait" : undefined}
                   src={post.image.src}
                   alt={post.image.alt}
                   width={post.image.width}
                   height={post.image.height}
                   loading={index === 0 ? "eager" : "lazy"}
-                  sizes="(max-width: 600px) calc(100vw - 40px), (max-width: 1000px) 45vw, 550px"
+                  sizes={index === 0
+                    ? "(max-width: 600px) calc(100vw - 40px), (max-width: 800px) 235px, (max-width: 1230px) 32vw, 375px"
+                    : "(max-width: 600px) calc(100vw - 40px), (max-width: 1250px) 46vw, 580px"}
                 />
               </div>
             ) : (
@@ -105,7 +109,9 @@ export function BlogBrowser({ articles }: { articles: ArticleSummary[] }) {
             )}
             <div className="article-card-copy">
               <div className="post-meta">
-                <span>{post.category}</span>
+                <span className={post.seriesLabel ? "eyebrow" : undefined}>
+                  {post.seriesLabel || post.category}
+                </span>
                 <span>{post.readingTime}</span>
                 {!post.published && (
                   <span className="status-tag">Draft preview</span>
