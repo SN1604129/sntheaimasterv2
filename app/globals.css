@@ -921,6 +921,13 @@ section[id] {
 .featured-copy .text-link {
   margin-top: 13px;
 }
+.featured-copy .demo-link {
+  margin-left: 20px;
+  color: var(--accent);
+}
+.case-header .demo-link {
+  margin-top: 24px;
+}
 .featured-lead {
   display: grid;
   grid-template-columns: 1.05fr 1fr;

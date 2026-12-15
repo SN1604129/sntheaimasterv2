@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Project } from "@/content/projects";
 import { ProjectVisual } from "./project-visual";
 import { Icon } from "./icon";
+import { DemoLink } from "./demo-link";
 
 export type ProjectSummary = Pick<
   Project,
@@ -64,6 +65,7 @@ export function ProjectsBrowser({ projects }: { projects: ProjectSummary[] }) {
                 Explore case study
                 <Icon name="arrow" />
               </Link>
+              <DemoLink project={project} />
             </div>
           </article>
         ))}

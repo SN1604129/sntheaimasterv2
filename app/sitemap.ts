@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { profile } from "@/content/profile";
 import { projects } from "@/content/projects";
 import { posts } from "@/content/blog";
+import { demoSlugs } from "@/lib/demos";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   // Draft blog articles are intentionally omitted until reviewed and published.
@@ -12,6 +13,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/resume",
     "/privacy",
     ...projects.map(({ slug }) => `/projects/${slug}`),
+    ...demoSlugs.map((slug) => `/projects/${slug}/demo`),
     ...posts
       .filter(({ published }) => published)
       .map(({ slug }) => `/blog/${slug}`),

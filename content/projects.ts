@@ -196,7 +196,7 @@ const coreProjects: Project[] = [
       "The trial count describes the evaluation pipeline. Pass rate, language-specific scores, latency and model comparisons have not been supplied.",
     links: [{ label: "GitHub profile", href: "https://github.com/SN1604129" }],
     linkNote:
-      "TODO: Replace the profile link with the exact project repository and add reproducible setup instructions.",
+      "The web demo uses Groq to explain a sample budget. The original project runs LLaMA and Mistral locally with Ollama.",
     todos: [
       "TODO: Add the financial assistant repository, runnable setup, real screenshots or demo recording.",
       "TODO: Document the 36 trial definitions, measured outcomes and a verified failure/fix example.",
@@ -257,6 +257,8 @@ const coreProjects: Project[] = [
         href: "https://github.com/SN1604129/NLP_Assignment3",
       },
     ],
+    linkNote:
+      "The web demo uses Groq to analyse fictional notes. The repository contains the original Streamlit project.",
     todos: [
       "TODO: Add Healthcare NLP dataset details, evaluation protocol, contribution boundaries and a real application screenshot or recording.",
     ],

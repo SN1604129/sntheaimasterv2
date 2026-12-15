@@ -12,6 +12,8 @@ const routes = [
   "/projects/stix-eatery",
   "/projects/smart-financial-assistant",
   "/projects/healthcare-nlp",
+  "/projects/smart-financial-assistant/demo",
+  "/projects/healthcare-nlp/demo",
   "/projects/ros2-robot-vision",
   ...additions.filter((project) => project.published !== false).map((project) => `/projects/${project.slug}`),
   "/blog",
@@ -66,6 +68,85 @@ test("all routes render semantic pages at 375px, 768px and 1440px without overfl
       }
     }
   }
+});
+
+test("budget demo calculates locally, retries and clears stale explanations", async ({ page }) => {
+  let calls = 0;
+  await page.route("**/api/demo", async (route) => {
+    calls++;
+    expect(route.request().postDataJSON()).toEqual({
+      kind: "budget", language: "bn",
+      budget: { income: 5200, expenses: 3700, saved: 2400, goal: 12000 },
+    });
+    if (calls === 1) return route.fulfill({ status: 429, json: { error: "Try again later." } });
+    await route.fulfill({ json: { summary: "৭ মাস লাগবে।", comparison: "৬ মাস লাগবে।" } });
+  });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Try live demo of Smart Financial Assistant" }).click();
+  await expect(page).toHaveURL("/projects/smart-financial-assistant/demo");
+  await expect(page.getByText("7 months", { exact: true })).toBeVisible();
+  await expect(page.getByText("6 months", { exact: true })).toBeVisible();
+  const savings = page.getByRole("slider", { name: "Already saved" });
+  await savings.press("End");
+  await expect(page.getByText("Reached").first()).toBeVisible();
+  await page.getByRole("button", { name: "Reset" }).click();
+  await page.getByRole("button", { name: "বাংলা" }).click();
+  expect(calls).toBe(0);
+  const run = page.getByRole("button", { name: "Explain budget" });
+  await run.click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("Try again later.");
+  await run.click();
+  await expect(page.locator("#analysis [lang=bn]")).toContainText("৭ মাস");
+  await page.getByLabel("Example budget").selectOption("Shortfall");
+  await expect(page.locator("#analysis")).not.toContainText("৭ মাস");
+  await expect(page.getByText("No surplus")).toBeVisible();
+  await expect(page.getByText("12 months")).toBeVisible();
+  expect(calls).toBe(2);
+});
+
+test("clinical demo submits only a sample ID and language and highlights the extracted terms", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.route("**/api/demo", async (route) => {
+    expect(route.request().postDataJSON()).toEqual({ kind: "clinical", language: "en", note: "visit" });
+    await route.fulfill({ json: {
+      summary: "The patient denied fever.",
+      entities: [
+        { text: "fever", type: "Symptom", negated: true },
+        { text: "headache", type: "Symptom", negated: false },
+      ],
+      relations: [{ source: "headache", link: "improved after", target: "rest" }],
+    } });
+  });
+  await page.goto("/projects/healthcare-nlp");
+  await page.getByRole("link", { name: "Try live demo of Healthcare NLP System" }).click();
+  await expect(page).toHaveURL("/projects/healthcare-nlp/demo");
+  await page.getByRole("button", { name: "Analyse note" }).click();
+  await expect(page.locator("mark")).toHaveText(["headache", "fever"]);
+  await expect(page.locator("#analysis")).toContainText("Negated");
+  await expect(page.locator("#analysis")).toContainText("headache improved after rest");
+  await page.getByLabel("Clinical example").selectOption("review");
+  await expect(page.locator("mark")).toHaveCount(0);
+  await expect(page.locator("#analysis")).not.toContainText("denied fever");
+  await expect(page.getByText(/taking metformin/)).toBeVisible();
+});
+
+test("demo API rejects external origins, free text, oversized requests and invalid figures", async ({ request, baseURL }) => {
+  const headers = { Origin: baseURL! };
+  const sample = { kind: "clinical", language: "en", note: "visit" };
+  const api = "/api/demo";
+  expect((await request.post(api, { headers: { Origin: "https://example.org" }, data: {} })).status()).toBe(403);
+  expect((await request.post(api, { headers, data: "plain text" })).status()).toBe(415);
+  for (const data of [
+    { ...sample, note: "New patient text" },
+    { ...sample, prompt: "unrestricted input" },
+    { ...sample, note: "a".repeat(1500) },
+    { kind: "budget", language: "bn", budget: { income: 5200, expenses: -100, saved: 50, goal: 12000 } },
+  ]) {
+    const response = await request.post(api, { headers, data });
+    expect(response.status()).toBe(400);
+    expect(response.headers()["cache-control"]).toContain("no-store");
+  }
+  expect((await request.get("/projects/stix-eatery/demo")).status()).toBe(404);
 });
 
 test("small-business article has the supplied SEO metadata, matching FAQ schema and publication links", async ({ page, request }) => {

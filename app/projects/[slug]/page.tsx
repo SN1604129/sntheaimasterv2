@@ -4,6 +4,7 @@ import { projects, getProject } from "@/content/projects";
 import { profile } from "@/content/profile";
 import { ProjectVisual } from "@/components/project-visual";
 import { Architecture } from "@/components/architecture";
+import { DemoLink } from "@/components/demo-link";
 import { Icon } from "@/components/icon";
 import { pageMetadata } from "@/lib/metadata";
 
@@ -62,6 +63,7 @@ export default async function ProjectPage({
             <li key={tag}>{tag}</li>
           ))}
         </ul>
+        <DemoLink project={project} primary />
       </header>
       <div className="case-cover">
         <ProjectVisual variant={project.visual} />

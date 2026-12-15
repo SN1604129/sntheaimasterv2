@@ -14,6 +14,7 @@ import {
 import { listedPosts } from "@/content/blog";
 import { services } from "@/content/services";
 import { pageMetadata } from "@/lib/metadata";
+import { DemoLink } from "@/components/demo-link";
 
 export const metadata = pageMetadata(
   "AI Engineer in Sydney",
@@ -187,6 +188,7 @@ export default function HomePage() {
                 <Link className="text-link" href={`/projects/${project.slug}`}>
                   Read case study <Icon name="arrow" />
                 </Link>
+                <DemoLink project={project} />
               </div>
             </article>
           ))}
