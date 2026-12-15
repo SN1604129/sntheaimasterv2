@@ -1,5 +1,4 @@
 import { ImageResponse } from "next/og";
-import { profile } from "@/content/profile";
 
 export const alt =
   "Sudipta Nath — AI Engineer in Sydney. LLMs, RAG and multimodal systems.";

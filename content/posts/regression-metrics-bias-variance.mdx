@@ -1,0 +1,169 @@
+Almost every ML interview I've prepared for opens with the same three things: a regression model, how you'd measure it, and why it might overfit. They sound basic, but they're where interviewers check whether you understand ML or just call `model.fit()`.
+
+This post is the fast revision I wish I'd had: the intuition, the maths you actually need, a from-scratch implementation, and the questions interviewers ask.
+
+## Linear regression
+
+Linear regression fits a straight line (or a flat plane in many dimensions) that predicts a number. It learns one weight per feature plus a bias.
+
+$$
+\hat{y} = w^\top x + b
+$$
+
+It learns those weights by minimising the mean squared error (MSE): the average squared gap between prediction and truth.
+
+$$
+\text{MSE} = \frac{1}{n} \sum_{i=1}^{n} (y_i - \hat{y}_i)^2
+$$
+
+There are two ways to find the best weights:
+
+- **Normal equation:** solve it exactly in one step. It's fast for small data but slow when there are many features, because it inverts a d × d matrix.
+- **Gradient descent:** start with random weights and step downhill along the gradient. It scales to big data and is how neural networks train too.
+
+$$
+w \leftarrow w - \eta \cdot \frac{2}{n} X^\top (Xw - y)
+$$
+
+### From scratch in NumPy
+
+```python
+import numpy as np
+
+class LinearRegressionGD:
+    def __init__(self, lr=0.01, epochs=1000):
+        self.lr, self.epochs = lr, epochs
+
+    def fit(self, X, y):
+        n, d = X.shape
+        self.w, self.b = np.zeros(d), 0.0
+        for _ in range(self.epochs):
+            y_hat = X @ self.w + self.b
+            error = y_hat - y
+            self.w -= self.lr * (2 / n) * (X.T @ error)
+            self.b -= self.lr * (2 / n) * error.sum()
+        return self
+
+    def predict(self, X):
+        return X @ self.w + self.b
+```
+
+**Interview tip:** scale your features before gradient descent. Features on very different scales make the loss surface a stretched valley, so training zig-zags and converges slowly.
+
+## Logistic regression
+
+Despite the name, logistic regression is a classification model. It takes the same linear score and squashes it through a sigmoid to get a probability between 0 and 1.
+
+$$
+p(y=1 \mid x) = \sigma(w^\top x + b) = \frac{1}{1 + e^{-(w^\top x + b)}}
+$$
+
+It trains on log loss (binary cross-entropy), not MSE. Log loss punishes confident wrong answers heavily and keeps the optimisation convex, so gradient descent finds the global minimum.
+
+$$
+\mathcal{L} = -\frac{1}{n} \sum_{i=1}^{n} \big[ y_i \log p_i + (1 - y_i) \log(1 - p_i) \big]
+$$
+
+The decision boundary is where p = 0.5, which is where the linear score equals 0. So the boundary is still a straight line, and that's both its strength (simple, interpretable) and its limit (it can't separate curved classes without extra features).
+
+The code barely changes from linear regression: wrap the prediction in a sigmoid, and the gradient keeps the same form.
+
+```python
+def sigmoid(z):
+    return 1 / (1 + np.exp(-z))
+
+# inside fit():
+p = sigmoid(X @ self.w + self.b)
+error = p - y
+self.w -= self.lr * (X.T @ error) / n
+self.b -= self.lr * error.mean()
+```
+
+## Evaluation metrics
+
+The metric you pick should match the cost of mistakes in the real problem. Interviewers love asking "which metric would you use here, and why?"
+
+### Regression
+
+| Metric | What it tells you | Use it when |
+| --- | --- | --- |
+| MAE | Average absolute error, in the target's units | You want an easy-to-explain number and outliers shouldn't dominate |
+| MSE / RMSE | Squares errors, so big misses count much more | Large errors are especially costly (RMSE is back in the target's units) |
+| R² | Share of variance the model explains, vs predicting the mean | Comparing models on the same data; it can go negative for a bad model |
+
+### Classification
+
+Every classification metric comes from the confusion matrix: true positives (TP), false positives (FP), true negatives (TN) and false negatives (FN).
+
+| Metric | Formula | Use it when |
+| --- | --- | --- |
+| Accuracy | (TP + TN) / all | Classes are balanced |
+| Precision | TP / (TP + FP) | False alarms are costly (spam filter, fraud flags that block customers) |
+| Recall | TP / (TP + FN) | Missing a positive is costly (cancer screening, tampered ID documents) |
+| F1 | Harmonic mean of precision and recall | You need one number that balances both on imbalanced data |
+| ROC-AUC | Ranking quality across all thresholds | Comparing models independent of the threshold |
+| PR-AUC | Precision–recall trade-off across thresholds | Positives are rare; it's more honest than ROC-AUC there |
+
+**The classic trap:** 99% accuracy on a dataset with 1% fraud can mean the model predicts "not fraud" every time. Always check the class balance before quoting accuracy.
+
+From my internship: in document forensics, missing a tampered ID is far worse than flagging a real one for review. So recall on the tampered class matters more than overall accuracy.
+
+## Bias–variance and regularisation
+
+A model's expected error splits into three parts: bias, variance and noise you can't remove.
+
+$$
+\mathbb{E}\big[(y - \hat{f}(x))^2\big] = \text{Bias}^2 + \text{Variance} + \sigma^2
+$$
+
+- **High bias (underfitting):** the model is too simple to capture the pattern. Training and validation error are both high. Fix it with more features, a more flexible model or less regularisation.
+- **High variance (overfitting):** the model memorises noise in the training data. Training error is low but validation error is much higher. Fix it with more data, a simpler model, regularisation or early stopping.
+
+As model complexity grows, bias falls and variance rises. The best model sits in the middle, where validation error is lowest. The quickest way to tell which side you're on is to plot training and validation error side by side (a learning curve).
+
+### Regularisation: L1 vs L2
+
+Regularisation adds a penalty on large weights to the loss, which pulls the model towards simpler solutions and reduces variance.
+
+| | L2 (Ridge) | L1 (Lasso) |
+| --- | --- | --- |
+| Penalty | λ · sum of squared weights | λ · sum of absolute weights |
+| Effect on weights | Shrinks all weights smoothly towards zero | Pushes some weights to exactly zero |
+| Good for | Many correlated, useful features | Feature selection when many features are irrelevant |
+
+Elastic Net combines both. In every case λ is a hyperparameter: tune it with cross-validation, never on the test set.
+
+## Interview questions to practise
+
+Try answering each out loud in under a minute before reading the answer.
+
+1. **Why not use MSE for logistic regression?**
+   With a sigmoid, MSE makes the loss non-convex and gives weak gradients when the model is confidently wrong. Log loss is convex and punishes confident mistakes hard.
+2. **What assumptions does linear regression make?**
+   A linear relationship, independent errors, constant error variance (homoscedasticity), normally distributed errors for inference, and little multicollinearity between features.
+3. **Your model has 98% training accuracy and 70% validation accuracy. What's happening, and what do you do?**
+   High variance (overfitting). Add data or augmentation, add regularisation, simplify the model, or stop training earlier, then confirm with a learning curve.
+4. **When would you choose precision over recall?**
+   When false positives are expensive, like blocking a real customer's payment. Choose recall when misses are expensive, like failing to catch a forged document.
+5. **Why does L1 give sparse weights but L2 doesn't?**
+   L1's penalty has a constant slope, so it keeps pushing small weights all the way to zero. L2's push shrinks as the weight shrinks, so weights get small but rarely reach zero.
+6. **R² went up when you added a random feature. Is the model better?**
+   No. R² never decreases when you add features. Use adjusted R² or validation error instead.
+7. **How would you handle a dataset with 1% positives?**
+   Use precision, recall, F1 or PR-AUC instead of accuracy, try class weights or resampling, and tune the decision threshold for the business cost.
+
+## Try it live
+
+This week I'm putting everything in this post to work on real Sydney data in **Bond to Bondi**, a small ML lab with two apps you'll be able to try on my site:
+
+- **FairRent** uses linear regression on NSW rental bond data to tell you whether your weekly rent is fair for your suburb.
+- **SwimCast** uses logistic regression on Beachwatch and rainfall data to estimate whether a beach is safe to swim at after rain.
+
+It also has a bias–variance playground where you drag a slider and watch a model underfit, then overfit, plus a Power BI dashboard of the Sydney rental market and beach health. It launches on Monday 21 December.
+
+The from-scratch code from this post will be in the `ai-interview-prep` repo under `week-01-bond-to-bondi/`.
+
+## Next up
+
+- **Wednesday:** decision trees, random forests and gradient boosting, plus the overfitting questions interviewers ask about them.
+- **Friday:** NeetCode, arrays and hashing. I'll solve the core problems and explain the pattern behind each one.

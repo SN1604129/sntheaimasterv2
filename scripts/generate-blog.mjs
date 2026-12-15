@@ -56,7 +56,8 @@ for (const filename of files) {
     (typeof series.name !== "string" ||
       !series.name.trim() ||
       !Number.isInteger(series.part) ||
-      series.part < 1)
+      series.part < 1 ||
+      (series.label != null && (typeof series.label !== "string" || !series.label.trim())))
   )
     throw new Error(`Blog series need a name and positive part number: ${filename}`);
   entries.push({
@@ -64,7 +65,8 @@ for (const filename of files) {
     title: post.title,
     description: post.description,
     category: post.category,
-    seriesLabel: series ? `${series.name} · Post ${series.part}` : null,
+    series: series ? { name: series.name, part: series.part } : null,
+    seriesLabel: series ? `${series.name} · ${series.label ?? `Post ${series.part}`}` : null,
     published: post.published,
     publishedAt: post.publishedAt || null,
     projectSlug: post.projectSlug || null,

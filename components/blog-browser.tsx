@@ -18,6 +18,11 @@ export type ArticleSummary = {
   image: BlogImage | null;
 };
 
+function coverClass(image: BlogImage) {
+  if (image.width < image.height) return "article-image-portrait";
+  if (image.width / image.height > 16 / 9) return "article-image-wide";
+}
+
 export function BlogBrowser({ articles }: { articles: ArticleSummary[] }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All topics");
@@ -83,14 +88,14 @@ export function BlogBrowser({ articles }: { articles: ArticleSummary[] }) {
             {post.image ? (
               <div className="article-card-cover">
                 <Image
-                  className={post.image.width < post.image.height ? "article-image-portrait" : undefined}
+                  className={coverClass(post.image)}
                   src={post.image.src}
                   alt={post.image.alt}
                   width={post.image.width}
                   height={post.image.height}
                   loading={index === 0 ? "eager" : "lazy"}
                   sizes={index === 0
-                    ? "(max-width: 600px) calc(100vw - 40px), (max-width: 800px) 235px, (max-width: 1230px) 32vw, 375px"
+                    ? "(max-width: 600px) calc(100vw - 40px), (max-width: 800px) 235px, (max-width: 1230px) 44vw, 520px"
                     : "(max-width: 600px) calc(100vw - 40px), (max-width: 1250px) 46vw, 580px"}
                 />
               </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { track } from "@vercel/analytics";
 import { profile } from "@/content/profile";
@@ -37,9 +37,12 @@ export function EnquiryForm({
   const notice = useRef<HTMLDivElement>(null);
   const inFlight = useRef(false);
 
-  useEffect(() => {
-    setValues((current) => ({ ...current, service: initialService }));
-  }, [initialService]);
+  // Update just the selected service when a link changes the query string.
+  const [previousService, setPreviousService] = useState(initialService);
+  if (previousService !== initialService) {
+    setPreviousService(initialService);
+    setValues({ ...values, service: initialService });
+  }
 
   function update(name: keyof EnquiryValues, value: string) {
     setValues((current) => ({ ...current, [name]: value }));

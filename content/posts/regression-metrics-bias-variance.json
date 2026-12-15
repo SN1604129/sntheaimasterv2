@@ -1,0 +1,20 @@
+{
+  "title": "Regression, Metrics and Bias–Variance: The ML Interview Basics",
+  "seoTitle": "Regression, Metrics and Bias–Variance: The ML Interview Basics",
+  "description": "Linear and logistic regression from scratch, the metrics interviewers ask about, and bias–variance explained simply, with practice questions and answers.",
+  "category": "Crack AI Interviews",
+  "series": {
+    "name": "Crack AI Interviews",
+    "part": 2,
+    "label": "Week 1"
+  },
+  "image": {
+    "src": "/blog/regression-metrics-bias-variance/cover.png",
+    "alt": "Cover: Regression, Metrics & Bias–Variance — a regression line over data points and train vs validation error curves.",
+    "width": 1200,
+    "height": 630
+  },
+  "tags": ["Crack AI Interviews", "Machine Learning", "Interview Prep"],
+  "published": true,
+  "publishedAt": "2026-12-16"
+}

@@ -16,6 +16,7 @@ const routes = [
   ...additions.filter((project) => project.published !== false).map((project) => `/projects/${project.slug}`),
   "/blog",
   "/blog/ai-for-small-business-sydney-2026",
+  "/blog/regression-metrics-bias-variance",
   "/blog/two-years-at-macquarie-why-its-not-enough",
   "/blog/why-my-vision-language-model-missed-small-document-edits",
   "/resume",
@@ -47,6 +48,17 @@ test("all routes render semantic pages at 375px, 768px and 1440px without overfl
         route === "/projects"
       ) {
         await page.evaluate(() => document.fonts.ready);
+        if (route === "/blog") {
+          const lead = page.locator(".editorial-card-lead");
+          const cover = await lead.locator(".article-card-cover").boundingBox();
+          const heading = await lead.locator("h2").boundingBox();
+          if (cover && heading) {
+            expect(
+              cover.x + cover.width <= heading.x || cover.y + cover.height <= heading.y,
+              `Blog cover overlaps the headline at ${width}px`,
+            ).toBe(true);
+          }
+        }
         await page.screenshot({
           path: `artifacts/${route === "/" ? "home" : route === "/work-with-me" ? "services" : route.slice(1)}-dark-${width}.png`,
           fullPage: true,
@@ -82,6 +94,36 @@ test("small-business article has the supplied SEO metadata, matching FAQ schema 
   expect((await request.get(imagePath)).headers()["content-type"]).toContain("image/png");
   expect(await (await request.get("/blog/feed.xml")).text()).toContain(`https://sntheaimaster.com${path}`);
   expect(await (await request.get("/sitemap.xml")).text()).toContain(`https://sntheaimaster.com${path}`);
+});
+
+test("Week 1 renders the ML examples, copies Python and links both series posts", async ({ page, request }) => {
+  const path = "/blog/regression-metrics-bias-variance";
+  const previous = "/blog/two-years-at-macquarie-why-its-not-enough";
+  const image = `https://sntheaimaster.com${path}/cover.png`;
+  await page.goto(path);
+  await expect(page.locator(".article-header .post-meta")).toHaveText("Crack AI Interviews · Week 1 Article");
+  await expect(page.locator(".katex-display .katex-html")).toHaveCount(6);
+  await expect(page.locator(".katex-error")).toHaveCount(0);
+  await expect(page.locator(".article-table > table")).toHaveCount(3);
+  await expect(page.locator(".article-question > strong + p")).toHaveCount(7);
+  const code = page.locator("pre code.hljs.language-python");
+  await expect(code).toHaveCount(2);
+  await expect(code.first().locator(".hljs-keyword").first()).toHaveText("import");
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByRole("button", { name: "Copy code" }).first().click();
+  await expect(page.getByRole("button", { name: "Copied", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await code.first().textContent());
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", image);
+  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", image);
+  expect((await request.get(`${path}/cover.png`)).headers()["content-type"]).toContain("image/png");
+  for (const endpoint of ["/sitemap.xml", "/blog/feed.xml"]) {
+    expect(await (await request.get(endpoint)).text()).toContain(`https://sntheaimaster.com${path}`);
+  }
+  await page.locator('.article-series a[rel="prev"]').click();
+  await expect(page).toHaveURL(previous);
+  await expect(page.locator(".article-header .post-meta")).toHaveText("Crack AI Interviews · Post 1 Article");
+  await expect(page.locator('.article-series a[rel="next"]')).toHaveAttribute("href", path);
+  await expect(page.locator(".article-table")).toHaveCount(1);
 });
 
 test("mobile navigation, keyboard focus and persistent theme work", async ({

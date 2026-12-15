@@ -2,18 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-import { navigation, profile } from "@/content/profile";
+import { useState } from "react";
+import { navigation } from "@/content/profile";
 import { ThemeToggle } from "./theme-toggle";
 import { Icon } from "./icon";
 import { Brand } from "./brand";
 
 export function Header() {
-  const [open, setOpen] = useState(false);
   const pathname = usePathname();
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
+  return <SiteHeader key={pathname} pathname={pathname} />;
+}
+
+function SiteHeader({ pathname }: { pathname: string }) {
+  const [open, setOpen] = useState(false);
 
   return (
     <header className="site-header">

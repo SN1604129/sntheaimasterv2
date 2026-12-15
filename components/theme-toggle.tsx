@@ -1,18 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Icon } from "./icon";
 
+function subscribeToTheme(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+}
+
 export function ThemeToggle() {
-  const [theme, setTheme] = useState("dark");
-  useEffect(() => {
-    setTheme(document.documentElement.dataset.theme || "dark");
-  }, []);
+  const theme = useSyncExternalStore(
+    subscribeToTheme,
+    () => document.documentElement.dataset.theme || "dark",
+    () => "dark",
+  );
 
   function toggle() {
     const next = theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
-    setTheme(next);
     try {
       localStorage.setItem("portfolio-theme", next);
     } catch {

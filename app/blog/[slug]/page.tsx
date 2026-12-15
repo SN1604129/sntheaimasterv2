@@ -1,7 +1,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { posts, getPost, formatPostDate } from "@/content/blog";
+import { posts, getPost, formatPostDate, listedPosts, type BlogPost } from "@/content/blog";
+import "katex/dist/katex.min.css";
 import { ArticleActions } from "@/components/article-actions";
 import { ArticleVisitors } from "@/components/article-visitors";
 import { BrandMark } from "@/components/brand";
@@ -40,6 +41,33 @@ export async function generateMetadata({
   };
 }
 
+function SeriesNavigation({ post }: { post: BlogPost }) {
+  const { series } = post;
+  if (!series) return null;
+  const siblings = listedPosts.filter((entry) => entry.series?.name === series.name);
+  const previous = siblings.find((entry) => entry.series?.part === series.part - 1);
+  const next = siblings.find((entry) => entry.series?.part === series.part + 1);
+  if (!previous && !next) return null;
+
+  return (
+    <nav className="article-series" aria-label={series.name}>
+      <h2 className="eyebrow">{series.name}</h2>
+      {previous && (
+        <Link rel="prev" href={`/blog/${previous.slug}`}>
+          <span>← Previous</span>
+          {previous.title}
+        </Link>
+      )}
+      {next && (
+        <Link rel="next" href={`/blog/${next.slug}`}>
+          <span>Next →</span>
+          {next.title}
+        </Link>
+      )}
+    </nav>
+  );
+}
+
 export default async function BlogPostPage({
   params,
 }: {
@@ -66,7 +94,7 @@ export default async function BlogPostPage({
         <div className="post-meta">
           <span className={post.seriesLabel ? "eyebrow" : undefined}>
             {post.seriesLabel || post.category}
-          </span>
+          </span>{" "}
           <span className="status-tag">{post.status}</span>
         </div>
         <h1>{post.title}</h1>
@@ -101,6 +129,7 @@ export default async function BlogPostPage({
       <div className="prose">
         <Content />
       </div>
+      <SeriesNavigation post={post} />
       <ArticleActions
         title={post.title}
         url={`${profile.url}/blog/${post.slug}`}
