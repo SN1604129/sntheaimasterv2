@@ -1,0 +1,93 @@
+Say you pay **\$750 a week** for a two-bedroom flat in Bexley. My rent model puts it at **\$702**. So why does the receipt still say “Fair”?
+
+I built [Bond to Bondi](/projects/bond-to-bondi) to try out two questions I hear in Sydney. Am I paying too much rent? And after a couple of rainy days, what might a water sample at my beach show?
+
+For the Week 1 project in **Crack AI Interviews**, I wrote two regression models from scratch in Python and NumPy. FairRent estimates weekly rent. SwimCast estimates the chance of an elevated bacterial count in a water sample. You can run both in your browser.
+
+> SwimCast uses historical data. It can’t tell you whether it’s safe to swim today. Check the [official NSW Beachwatch forecast](https://beachwatch.nsw.gov.au/) before heading out.
+
+## Why a \$48 difference still looks fair
+
+Open [FairRent](/projects/bond-to-bondi#fairrent) and try the starting example. Choose postcode **2207**, two bedrooms and **Flat / unit**, then enter **750** as your weekly rent.
+
+The receipt starts at \$445 for a reference studio. Two bedrooms add \$280. The flat is the reference dwelling type, so that line adds zero. The postcode subtracts \$87 and the time trend adds \$64. That gives **\$702 a week** for November 2026.
+
+The “Fair” label comes from a second calculation. I divided actual rent by predicted rent for each rental in the test period. I used the middle 80% of those ratios to draw the range on the receipt. For this flat it runs from **\$539 to \$862**. That’s why \$750 falls inside it.
+
+That wide range is worth paying attention to. Bexley and Bardwell Park share postcode 2207, so the model gives identical estimates for otherwise identical inputs in both suburbs. It has no idea whether a flat has a new kitchen or sits above a busy road. The band describes past errors. It can’t establish what a particular flat is worth.
+
+Now change just the bedroom count to three. The estimate jumps to **\$896**. Watch the postcode line change too. The model adds its weights in log space, so each adjustment acts on the running dollar total. Even with the same postcode weight, the dollar amount changes.
+
+## A simple median beat my regression
+
+I kept **436,235 rental bond lodgements** from December 2024 to November 2026. I trained FairRent on the first 384,487 and saved the final 51,748 for testing. That let me ask how well it would predict rents in the next three months.
+
+My baseline was the median training rent for homes with the same postcode and bedroom count. I compared both approaches on the same September to November 2026 rentals.
+
+<div className="article-table metric-comparison">
+  <table aria-label="Weekly rent estimates on 51,748 test lodgements">
+    <thead>
+      <tr><th scope="col">Metric</th><th scope="col">Local median</th><th scope="col">FairRent</th></tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">Weekly MAE</th><td>&#36;131.99</td><td>&#36;141.67</td></tr>
+      <tr><th scope="row">R²</th><td>0.636</td><td>0.593</td></tr>
+    </tbody>
+  </table>
+</div>
+
+Mean absolute error (MAE) measures the average size of a miss in either direction. **The median was \$9.68 closer per week on average.** It lets the price of an extra bedroom vary by postcode. My regression assumes the same percentage change everywhere. I’d like to test whether letting that effect vary by area closes the gap on a fresh quarter of data.
+
+To see the model learn, press **Play** in [Training replay](/projects/bond-to-bondi#training). Watch the postcode weights and the error curves change as gradient descent updates the model. The replay uses an earlier split so I could check each step without touching the final test quarter.
+
+## Same rain, two very different beaches
+
+In [SwimCast](/projects/bond-to-bondi#swimcast), drag the cloud or set **Rain over two days** to **12 mm**. Choose Bondi Beach, then switch to Rose Bay Beach without changing the rain.
+
+The model gives **6.8% at Bondi Beach** on the ocean and **15.1% at Rose Bay Beach** on the harbour. Both are summer scenarios. The model uses the individual site as well as the type of beach, so this comparison alone can’t explain why the scores differ.
+
+What do those percentages mean? For this experiment, I labelled a sample as elevated when its enterococci count exceeded 100 colony-forming units per 100 mL. The percentage estimates the chance of crossing that study cutoff. I had no data about anyone getting sick.
+
+## What did it cost to catch more elevated samples?
+
+I matched **16,021 water samples** to rainfall records. I used 14,422 for training, 680 for validation and 919 for the final test. Only 69 of those 919 test samples crossed the study cutoff. A model that never raised a flag would be **92.5% accurate** and miss all 69.
+
+I wanted to catch at least 80% of elevated samples on the validation set. The highest model score threshold that met that goal was about **3.01%**. I kept it fixed for the test. My comparison rule flagged a sample whenever more than 10 mm of rain fell over the previous two days.
+
+<div className="article-table metric-comparison">
+  <table aria-label="Rainfall rule and SwimCast on 919 test samples">
+    <thead>
+      <tr><th scope="col">Result</th><th scope="col">Rain rule</th><th scope="col">SwimCast</th></tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">Caught</th><td>28 of 69</td><td>59 of 69</td></tr>
+      <tr><th scope="row">Missed</th><td>41</td><td>10</td></tr>
+      <tr><th scope="row">False alarms</th><td>162</td><td>469</td></tr>
+      <tr><th scope="row">Recall</th><td>40.6%</td><td>85.5%</td></tr>
+      <tr><th scope="row">Precision</th><td>14.7%</td><td>11.2%</td></tr>
+      <tr><th scope="row">PR-AUC</th><td>0.299</td><td>0.417</td></tr>
+    </tbody>
+  </table>
+</div>
+
+SwimCast caught 31 more elevated samples and raised **307 more false alarms**. That’s the trade-off I’d explain in an interview. Recall tells me how many elevated samples I caught. Precision tells me how often a flag was right. PR-AUC summarises the precision–recall curve across thresholds.
+
+Try moving the threshold in the [100 swimmers game](/projects/bond-to-bondi#threshold). The icons represent the 919 test samples scaled to 100. Raise the threshold and watch what happens to false alarms and missed samples.
+
+## How I built it
+
+**Rental data.** The [NSW Fair Trading spreadsheets](https://www.nsw.gov.au/housing-and-construction/rental-forms-surveys-and-data/rental-bond-data) start with titles and notes. My script finds the header row by looking for the postcode column. I kept selected Sydney postcodes, weekly rents from \$100 to \$5,000 and bedroom counts from zero to six. [Australian Postcodes](https://github.com/matthewproctor/australianpostcodes) supplies the suburb search.
+
+**Water and rain.** I paired each [NSW Beachwatch sample](https://beachwatch.nsw.gov.au/waterMonitoring/waterQualityData) with the nearer of two weather stations, Sydney Airport and Terrey Hills. I used Bureau of Meteorology observations from [NOAA’s daily archive](https://www.ncei.noaa.gov/pub/data/ghcn/daily/). I counted rain over the previous one, two and three calendar days, leaving out the sample day to avoid including rain that fell after collection.
+
+**Training.** FairRent uses linear regression on the logarithm of weekly rent. Taking logs reduces the influence of very expensive properties. SwimCast uses logistic regression to turn rainfall, the site, the beach type and a summer indicator into a probability. I compared both models with scikit-learn alternatives.
+
+**From Python to the browser.** I exported the weights and training history as JSON. The Next.js page loads those files and React updates the receipt, map and charts as you move the controls. The rent you type stays in your browser.
+
+## Try the next experiment
+
+Open the [overfitting demo](/projects/bond-to-bondi#overfit) and turn up the polynomial degree. At what point does a closer fit to past rents stop helping on later months? Then scroll through [Sydney in six charts](/projects/bond-to-bondi#story) to see where the rent estimates miss most.
+
+The [Week 1 theory post](/blog/regression-metrics-bias-variance) covers regression, metrics and bias–variance. The [Python pipeline and notebooks](https://github.com/SN1604129/ai-interview-prep/tree/main/week-01-bond-to-bondi) and [full test results](https://github.com/SN1604129/ai-interview-prep/blob/main/week-01-bond-to-bondi/reports/metrics.json) are on GitHub.
+
+Next week I’ll move on to neural networks, backpropagation and transformers.

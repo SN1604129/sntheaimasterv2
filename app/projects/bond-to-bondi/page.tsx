@@ -65,8 +65,9 @@ export default function Page() {
       <section className={styles.sources}>
         <h2>Follow the work</h2>
         <div className={styles.links}>
+          <Link href="/blog/bond-to-bondi">How I built Bond to Bondi →</Link>
           <Link href="/blog/regression-metrics-bias-variance">
-            Read the Week 1 article →
+            Week 1 regression theory →
           </Link>
           <a href={repo}>Python and notebooks ↗</a>
           <a href="https://github.com/SN1604129/sntheaimasterv2/tree/main/components/bond-to-bondi">

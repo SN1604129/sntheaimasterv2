@@ -1,6 +1,67 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 const lab = "/projects/bond-to-bondi";
+const article = "/blog/bond-to-bondi";
+
+test("the Week 1 project post links the series, results and working lab", async ({
+  page,
+  request,
+}) => {
+  const theory = "/blog/regression-metrics-bias-variance";
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(theory);
+  await page.locator('.article-series a[rel="next"]').click();
+  await expect(page).toHaveURL(article);
+  await expect(page.locator('.article-series a[rel="prev"]')).toHaveAttribute(
+    "href",
+    theory,
+  );
+  await expect(page.locator("h1")).toHaveText(
+    "Bond to Bondi: Is Your Rent Fair? Is the Beach Safe?",
+  );
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    "index, follow",
+  );
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    /bond-to-bondi\.png$/,
+  );
+  await expect(page.locator(".article-project-link")).toHaveAttribute(
+    "href",
+    lab,
+  );
+  const body = page.locator(".prose");
+  await expect(body).not.toContainText(/\[X\]|TODO|Fill in|Add one surprise/);
+  await expect(body.locator(".katex")).toHaveCount(0);
+  await expect(
+    body.getByRole("link", { name: /NSW Beachwatch forecast/ }),
+  ).toHaveAttribute("href", "https://beachwatch.nsw.gov.au/");
+  await expect(
+    body.getByRole("row", { name: /Weekly MAE/ }).getByRole("cell"),
+  ).toHaveText(["$131.99", "$141.67"]);
+  await expect(
+    body.getByRole("row", { name: /False alarms/ }).getByRole("cell"),
+  ).toHaveText(["162", "469"]);
+  await expect(body.getByRole("table")).toHaveCount(2);
+  for (const table of await body.locator(".article-table").all()) {
+    expect(await table.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+      true,
+    );
+  }
+  for (const endpoint of ["/blog/feed.xml", "/sitemap.xml"]) {
+    expect(await (await request.get(endpoint)).text()).toContain(
+      "https://sntheaimaster.com" + article,
+    );
+  }
+  await body.getByRole("link", { name: "FairRent" }).click();
+  await expect(page).toHaveURL(lab + "#fairrent");
+  await expect(page.locator("#fairrent")).toBeInViewport();
+  await expect(page.locator("#fairrent")).toContainText("$702");
+  await expect(page.locator('a[href="' + article + '"]')).toBeVisible();
+});
+
 test("the Sydney lab is reachable, calculates in the browser and exports a private share card", async ({
   page,
   request,

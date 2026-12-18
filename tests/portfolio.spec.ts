@@ -23,6 +23,7 @@ const routes = [
   ...additions.filter((project) => project.published !== false).map((project) => `/projects/${project.slug}`),
   "/blog",
   "/blog/ai-for-small-business-sydney-2026",
+  "/blog/bond-to-bondi",
   "/blog/regression-metrics-bias-variance",
   "/blog/two-years-at-macquarie-why-its-not-enough",
   "/blog/why-my-vision-language-model-missed-small-document-edits",

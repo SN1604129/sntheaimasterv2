@@ -1,0 +1,24 @@
+{
+  "title": "Bond to Bondi: Is Your Rent Fair? Is the Beach Safe?",
+  "description": "I built FairRent and SwimCast with Sydney rental bonds and water samples. Try both models and see why a simple median beat my rent prediction.",
+  "category": "Crack AI Interviews",
+  "series": {
+    "name": "Crack AI Interviews",
+    "part": 3,
+    "label": "Week 1 project"
+  },
+  "projectSlug": "bond-to-bondi",
+  "image": {
+    "src": "/bond-to-bondi.png",
+    "alt": "Bond to Bondi. A weekly rent receipt and rainfall chart above Sydney Harbour.",
+    "width": 1200,
+    "height": 630
+  },
+  "tags": [
+    "Machine Learning",
+    "Regression",
+    "Sydney"
+  ],
+  "published": true,
+  "publishedAt": "2026-12-18"
+}

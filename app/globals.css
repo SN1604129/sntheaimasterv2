@@ -2232,6 +2232,23 @@ textarea::placeholder {
   width: 1%;
   text-align: center;
 }
+.metric-comparison table {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.metric-comparison tr > :first-child {
+  width: 38%;
+  text-align: left;
+}
+.metric-comparison tr > :not(:first-child) {
+  text-align: right;
+}
+@media (max-width: 480px) {
+  .metric-comparison :is(th, td) {
+    padding: 9px 6px;
+    font-size: 12px;
+  }
+}
 .markdown-table tr > :first-child {
   width: 18%;
   text-align: left;
