@@ -96,7 +96,7 @@ export default function HomePage() {
               Master of IT (AI) · Macquarie University · Completed July 2026
             </p>
             <div className="hero-actions">
-              <Link className="button button-primary" href="/#projects">
+              <Link className="button button-primary" href="/projects">
                 View Projects <Icon name="arrow" />
               </Link>
               <a className="button" href={profile.resume} download>

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { projects, getProject } from "@/content/projects";
+import { groupForSlug, projectGroups } from "@/content/project-groups";
+import { ProjectsBrowser } from "@/components/projects-browser";
 import { profile } from "@/content/profile";
 import { ProjectVisual } from "@/components/project-visual";
 import { Architecture } from "@/components/architecture";
@@ -10,7 +12,10 @@ import { pageMetadata } from "@/lib/metadata";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
-  return projects.map(({ slug }) => ({ slug }));
+  return [
+    ...projects.map(({ slug }) => ({ slug })),
+    ...projectGroups.map(({ href }) => ({ slug: href.split("/").at(-1)! })),
+  ];
 }
 
 export async function generateMetadata({
@@ -18,7 +23,12 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const project = getProject((await params).slug);
+  const { slug } = await params;
+  const category = groupForSlug(slug);
+  if (category) {
+    return pageMetadata(`${category.name} Projects`, category.description, category.href);
+  }
+  const project = getProject(slug);
   if (!project) return {};
   return pageMetadata(
     project.title,
@@ -42,14 +52,18 @@ export default async function ProjectPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const project = getProject((await params).slug);
+  const { slug } = await params;
+  const category = groupForSlug(slug);
+  if (category) return <ProjectsBrowser category={category} />;
+  const project = getProject(slug);
   if (!project) notFound();
+  const group = projectGroups.find(({ name }) => name === project.group)!;
   const next = projects[(projects.indexOf(project) + 1) % projects.length];
 
   return (
     <article className="case-study container">
-      <Link className="back-link" href="/projects">
-        <span aria-hidden="true">←</span> All projects
+      <Link className="back-link" href={group.href}>
+        <span aria-hidden="true">←</span> {group.name} Projects
       </Link>
       <header className="case-header">
         <p className="eyebrow">

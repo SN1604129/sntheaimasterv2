@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { profile } from "@/content/profile";
+import { projectGroups } from "@/content/project-groups";
 import { projects } from "@/content/projects";
 import { posts } from "@/content/blog";
 import { demoSlugs } from "@/lib/demos";
@@ -11,6 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/work-with-me",
     "/blog",
     "/projects",
+    ...projectGroups.map(({ href }) => href),
     "/projects/bond-to-bondi",
     "/resume",
     "/privacy",

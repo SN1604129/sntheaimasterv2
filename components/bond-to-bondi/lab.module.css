@@ -33,7 +33,7 @@
   width: 100%;
   height: auto;
 }
-.feature h2 {
+.feature :is(h2, h3) {
   font-size: clamp(30px, 3vw, 42px);
   margin: 9px 0;
 }

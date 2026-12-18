@@ -7,6 +7,10 @@ const additions: { slug: string; published?: boolean }[] = JSON.parse(readFileSy
 const routes = [
   "/",
   "/projects",
+  "/projects/university",
+  "/projects/independent",
+  "/projects/industry",
+  "/projects/client",
   "/work-with-me",
   "/projects/truuth-document-forensics",
   "/projects/stix-eatery",
@@ -52,6 +56,13 @@ test("all routes render semantic pages at 375px, 768px and 1440px without overfl
         route === "/projects"
       ) {
         await page.evaluate(() => document.fonts.ready);
+        if (route === "/projects") {
+          const clipped = await page.locator(".project-index-grid .project-visual").evaluateAll(
+            (visuals) => visuals.filter((visual) => visual.scrollHeight > visual.clientHeight + 1)
+              .map((visual) => visual.className),
+          );
+          expect(clipped, `Clipped project diagrams at ${width}px`).toEqual([]);
+        }
         if (route === "/blog") {
           const lead = page.locator(".editorial-card-lead");
           const cover = await lead.locator(".article-card-cover").boundingBox();
@@ -227,14 +238,17 @@ test("mobile navigation, keyboard focus and persistent theme work", async ({
   await expect(
     page.getByRole("button", { name: "Close navigation" }),
   ).toHaveAttribute("aria-expanded", "true");
-  await page
-    .getByRole("navigation", { name: "Mobile navigation" })
-    .getByRole("link", { name: "University Projects" })
-    .click();
+  const mobile = page.getByRole("navigation", { name: "Mobile navigation" });
+  const projects = mobile.getByRole("button", { name: "Projects" });
+  await expect(projects).toHaveAttribute("aria-expanded", "false");
+  await projects.click();
+  await expect(projects).toHaveAttribute("aria-expanded", "true");
+  await mobile.getByRole("link", { name: "University Projects" }).click();
   await expect(
     page.getByRole("button", { name: "Open navigation" }),
   ).toHaveAttribute("aria-expanded", "false");
-  await expect(page).toHaveURL(/#projects$/);
+  await expect(page).toHaveURL("/projects/university");
+  await expect(page.locator("h1")).toHaveText("University Projects");
 });
 
 test("WCAG AA checks pass on every route in dark and light mode", async ({
@@ -387,20 +401,31 @@ test("university projects lead the homepage and the project index filters by rea
     "ROS2 Robot Vision & Navigation",
   ]);
   await expect(page.locator("#projects").getByRole("heading", { name: "Infectious-Disease Recognition" })).toBeVisible();
-  await page.goto("/projects");
-  await expect(page.getByRole("group", { name: "Filter projects" }).getByRole("button")).toHaveText([
-    "All work", "Industry", "Client", "University",
+  await page.getByRole("link", { name: "View Projects", exact: true }).click();
+  await expect(page).toHaveURL("/projects");
+  const categories = page.getByRole("navigation", { name: "Project categories" });
+  await expect(categories.getByRole("link")).toHaveText([
+    "All projects", "University", "Independent", "Industry", "Client",
   ]);
-  await page.getByRole("button", { name: "University", exact: true }).click();
-  await expect(page.locator(".project-index-grid")).toContainText("Smart Financial Assistant");
-  await expect(page.locator(".project-index-grid")).not.toContainText("Stix Eatery Platform");
-  await page.getByRole("button", { name: "Industry", exact: true }).click();
-  await expect(page.locator(".project-index-grid")).toContainText("Truuth Document Forensics Pipeline");
-  await expect(page.locator(".project-index-grid")).not.toContainText("Healthcare NLP System");
-  await page.getByRole("button", { name: "Client", exact: true }).click();
-  await expect(page.locator(".project-index-grid")).toContainText("Stix Eatery Platform");
-  await expect(page.locator(".project-index-grid")).toContainText("Ready to Study Website");
-  await expect(page.locator(".project-index-grid")).not.toContainText("Healthcare NLP System");
+  const names = {
+    University: ["Smart Financial Assistant", "Healthcare NLP System", "ROS2 Robot Vision & Navigation", "Infectious-Disease Recognition"],
+    Independent: ["Bond to Bondi", "NeMA-LC / NeMA-Lite", "StressTwinNet"],
+    Industry: ["Truuth Document Forensics Pipeline"],
+    Client: ["Stix Eatery Platform", "Ready to Study Website"],
+  };
+  for (const [name, titles] of Object.entries(names)) {
+    const section = page.getByRole("region", { name: name + " projects" });
+    for (const title of titles) await expect(section.getByRole("heading", { name: title, exact: true })).toBeVisible();
+  }
+  for (const [name, titles] of Object.entries(names)) {
+    const tab = categories.getByRole("link", { name, exact: true });
+    await tab.click();
+    await expect(page).toHaveURL("/projects/" + name.toLowerCase());
+    await expect(tab).toHaveAttribute("aria-current", "page");
+    await expect(page.locator("h1")).toHaveText(name + " Projects");
+    await expect(page.locator(".projects-group")).toHaveCount(1);
+    await expect(page.locator(".projects-group h2")).toHaveText(titles);
+  }
   await page.getByRole("heading", { name: "Ready to Study Website" }).getByRole("link").click();
   await expect(page.getByRole("heading", { name: "My Role & AI Delivery", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Visit Ready to Study" })).toHaveAttribute("href", "https://www.readytostudy.org/");
@@ -434,4 +459,35 @@ test("blog search, topic filtering and article links work for published posts", 
   await page.getByRole("button", { name: "Copy article link" }).click();
   await expect(page.getByRole("button", { name: "Link copied" })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("https://sntheaimaster.com/blog/why-my-vision-language-model-missed-small-document-edits");
+});
+
+test("the Projects menu supports keyboard and pointer navigation", async ({ page }) => {
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  const trigger = nav.getByRole("button", { name: "Projects" });
+  const menu = nav.locator("#desktop-project-links");
+  await expect(menu).toBeHidden();
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  await expect(menu.getByRole("link")).toHaveText([
+    "All Projects", "University Projects", "Independent Projects", "Industry Projects", "Client Projects",
+  ]);
+  await page.keyboard.press("Tab");
+  await expect(menu.getByRole("link", { name: "All Projects" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await expect(menu).toBeHidden();
+  await trigger.click();
+  await page.locator("h1").click();
+  await expect(menu).toBeHidden();
+  await trigger.click();
+  await menu.getByRole("link", { name: "Independent Projects" }).click();
+  await expect(page).toHaveURL("/projects/independent");
+  await expect(menu).toBeHidden();
+  await page.reload();
+  await expect(page.locator(".projects-group")).toContainText("Bond to Bondi");
+  await page.getByRole("link", { name: /Open the lab/ }).click();
+  await expect(page).toHaveURL("/projects/bond-to-bondi");
+  await page.locator(".back-link").click();
+  await expect(page).toHaveURL("/projects/independent");
 });

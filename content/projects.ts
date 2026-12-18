@@ -1,3 +1,4 @@
+import type { ProjectGroup } from "./project-groups";
 import additions from "./project-additions.json";
 
 export type ProjectLink = { label: string; href: string };
@@ -8,7 +9,7 @@ export type Project = {
   title: string;
   shortTitle: string;
   category: string;
-  group: "University" | "Industry" | "Client";
+  group: ProjectGroup["name"];
   featured?: boolean;
   featuredOrder?: number;
   published?: boolean;

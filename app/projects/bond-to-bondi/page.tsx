@@ -26,8 +26,8 @@ export const metadata = {
 export default function Page() {
   return (
     <article className={"container " + styles.lab}>
-      <Link href="/projects" className="back-link">
-        ← All projects
+      <Link href="/projects/independent" className="back-link">
+        <span aria-hidden="true">←</span> Independent Projects
       </Link>
       <header className={styles.hero}>
         <div>

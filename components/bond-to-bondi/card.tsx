@@ -2,7 +2,11 @@ import Link from "next/link";
 import Image from "next/image";
 import { Icon } from "@/components/icon";
 import styles from "./lab.module.css";
-export function LabCard() {
+export function LabCard({
+  heading: Heading = "h3",
+}: {
+  heading?: "h2" | "h3";
+}) {
   return (
     <Link href="/projects/bond-to-bondi" className={styles.feature}>
       <Image
@@ -14,7 +18,7 @@ export function LabCard() {
       />
       <div>
         <p className="eyebrow">Interactive project · Crack AI Interviews</p>
-        <h2>Bond to Bondi</h2>
+        <Heading>Bond to Bondi</Heading>
         <p>
           Explore Sydney rents and beach water quality. Check a rent estimate,
           move a rain cloud and see what two regression models learn.
