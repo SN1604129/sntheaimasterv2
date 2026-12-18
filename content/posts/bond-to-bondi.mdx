@@ -46,15 +46,15 @@ To see the model learn, press **Play** in [Training replay](/projects/bond-to-bo
 
 In [SwimCast](/projects/bond-to-bondi#swimcast), drag the cloud or set **Rain over two days** to **12 mm**. Choose Bondi Beach, then switch to Rose Bay Beach without changing the rain.
 
-The model gives **6.8% at Bondi Beach** on the ocean and **15.1% at Rose Bay Beach** on the harbour. Both are summer scenarios. The model uses the individual site as well as the type of beach, so this comparison alone can’t explain why the scores differ.
+The model gives **8.0% at Bondi Beach** on the ocean and **15.6% at Rose Bay Beach** on the harbour. Both are summer scenarios. The model uses the individual site as well as the type of beach, so this comparison alone can’t explain why the scores differ.
 
 What do those percentages mean? For this experiment, I labelled a sample as elevated when its enterococci count exceeded 100 colony-forming units per 100 mL. The percentage estimates the chance of crossing that study cutoff. I had no data about anyone getting sick.
 
 ## What did it cost to catch more elevated samples?
 
-I matched **16,021 water samples** to rainfall records. I used 14,422 for training, 680 for validation and 919 for the final test. Only 69 of those 919 test samples crossed the study cutoff. A model that never raised a flag would be **92.5% accurate** and miss all 69.
+I matched **16,404 water samples** to rainfall records. I used 14,805 for training, 680 for validation and 919 for the final test. Only 69 of those 919 test samples crossed the study cutoff. A model that never raised a flag would be **92.5% accurate** and miss all 69.
 
-I wanted to catch at least 80% of elevated samples on the validation set. The highest model score threshold that met that goal was about **3.01%**. I kept it fixed for the test. My comparison rule flagged a sample whenever more than 10 mm of rain fell over the previous two days.
+I wanted to catch at least 80% of elevated samples on the validation set. The highest model score threshold that met that goal was about **3.00%**. I kept it fixed for the test. My comparison rule flagged a sample whenever more than 10 mm of rain fell over the previous two days.
 
 <div className="article-table metric-comparison">
   <table aria-label="Rainfall rule and SwimCast on 919 test samples">
@@ -62,17 +62,17 @@ I wanted to catch at least 80% of elevated samples on the validation set. The hi
       <tr><th scope="col">Result</th><th scope="col">Rain rule</th><th scope="col">SwimCast</th></tr>
     </thead>
     <tbody>
-      <tr><th scope="row">Caught</th><td>28 of 69</td><td>59 of 69</td></tr>
-      <tr><th scope="row">Missed</th><td>41</td><td>10</td></tr>
-      <tr><th scope="row">False alarms</th><td>162</td><td>469</td></tr>
-      <tr><th scope="row">Recall</th><td>40.6%</td><td>85.5%</td></tr>
-      <tr><th scope="row">Precision</th><td>14.7%</td><td>11.2%</td></tr>
-      <tr><th scope="row">PR-AUC</th><td>0.299</td><td>0.417</td></tr>
+      <tr><th scope="row">Caught</th><td>28 of 69</td><td>58 of 69</td></tr>
+      <tr><th scope="row">Missed</th><td>41</td><td>11</td></tr>
+      <tr><th scope="row">False alarms</th><td>157</td><td>473</td></tr>
+      <tr><th scope="row">Recall</th><td>40.6%</td><td>84.1%</td></tr>
+      <tr><th scope="row">Precision</th><td>15.1%</td><td>10.9%</td></tr>
+      <tr><th scope="row">PR-AUC</th><td>0.301</td><td>0.412</td></tr>
     </tbody>
   </table>
 </div>
 
-SwimCast caught 31 more elevated samples and raised **307 more false alarms**. That’s the trade-off I’d explain in an interview. Recall tells me how many elevated samples I caught. Precision tells me how often a flag was right. PR-AUC summarises the precision–recall curve across thresholds.
+SwimCast caught 30 more elevated samples and raised **316 more false alarms**. That’s the trade-off I’d explain in an interview. Recall tells me how many elevated samples I caught. Precision tells me how often a flag was right. PR-AUC summarises the precision–recall curve across thresholds.
 
 Try moving the threshold in the [100 swimmers game](/projects/bond-to-bondi#threshold). The icons represent the 919 test samples scaled to 100. Raise the threshold and watch what happens to false alarms and missed samples.
 
@@ -80,7 +80,7 @@ Try moving the threshold in the [100 swimmers game](/projects/bond-to-bondi#thre
 
 **Rental data.** The [NSW Fair Trading spreadsheets](https://www.nsw.gov.au/housing-and-construction/rental-forms-surveys-and-data/rental-bond-data) start with titles and notes. My script finds the header row by looking for the postcode column. I kept selected Sydney postcodes, weekly rents from \$100 to \$5,000 and bedroom counts from zero to six. [Australian Postcodes](https://github.com/matthewproctor/australianpostcodes) supplies the suburb search.
 
-**Water and rain.** I paired each [NSW Beachwatch sample](https://beachwatch.nsw.gov.au/waterMonitoring/waterQualityData) with the nearer of two weather stations, Sydney Airport and Terrey Hills. I used Bureau of Meteorology observations from [NOAA’s daily archive](https://www.ncei.noaa.gov/pub/data/ghcn/daily/). I counted rain over the previous one, two and three calendar days, leaving out the sample day to avoid including rain that fell after collection.
+**Water and rain.** I paired each [NSW Beachwatch sample](https://beachwatch.nsw.gov.au/waterMonitoring/waterQualityData) with the nearer of two [SILO rainfall locations](https://www.longpaddock.qld.gov.au/silo/). The Sydney Airport series combines Bureau of Meteorology observations with estimates for missing days. The Terrey Hills series uses an interpolated grid cell because the local station was unavailable in SILO. I counted rain over the previous one, two and three calendar days, leaving out the sample day to avoid including rain that fell after collection.
 
 **Training.** FairRent uses linear regression on the logarithm of weekly rent. Taking logs reduces the influence of very expensive properties. SwimCast uses logistic regression to turn rainfall, the site, the beach type and a summer indicator into a probability. I compared both models with scikit-learn alternatives.
 

@@ -199,8 +199,9 @@ function Workspace({ data }: { data: Models }) {
             <h3>SwimCast</h3>
             <p>
               Logistic regression turns rainfall, summer, site and beach type
-              into an exceedance score. We use three prior calendar days from
-              the nearer of Sydney Airport and Terrey Hills. Winter validation
+              into an exceedance score. We use three prior days of SILO rain
+              from the nearer of Sydney Airport (patched observations)
+              and a grid point near Terrey Hills (estimates). Winter validation
               sets the highest cutoff with at least 80% recall. Spring 2026 is
               held out.
             </p>

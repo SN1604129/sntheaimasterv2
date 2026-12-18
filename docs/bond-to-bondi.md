@@ -13,7 +13,7 @@
 
 ## Update the data
 
-Keep `ai-interview-prep` beside this site checkout. Run `make all` inside its `week-01-bond-to-bondi` directory first. Then run the following from the portfolio root.
+Keep `ai-interview-prep` beside this site checkout. Set `SILO_EMAIL` in the environment for the initial Sydney Airport download. The Terrey Hills grid is public and requires no email. Run `make all` inside its `week-01-bond-to-bondi` directory first. Then run the following from the portfolio root.
 
 ```sh
 cp ../ai-interview-prep/week-01-bond-to-bondi/web/models/*.json public/models/bond-to-bondi/

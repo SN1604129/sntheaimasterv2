@@ -43,7 +43,7 @@ test("the Week 1 project post links the series, results and working lab", async 
   ).toHaveText(["$131.99", "$141.67"]);
   await expect(
     body.getByRole("row", { name: /False alarms/ }).getByRole("cell"),
-  ).toHaveText(["162", "469"]);
+  ).toHaveText(["157", "473"]);
   await expect(body.getByRole("table")).toHaveCount(2);
   for (const table of await body.locator(".article-table").all()) {
     expect(await table.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
@@ -99,13 +99,13 @@ test("Bond to Bondi shows its model limits and sources on mobile and desktop", a
       ).toBeVisible();
       await expect(
         page.locator('a[href="https://creativecommons.org/licenses/by/4.0/"]'),
-      ).toHaveCount(2);
+      ).toHaveCount(3);
       await expect(
         page.getByText(/© State Government of NSW and NSW Department/),
       ).toBeVisible();
       await expect(
         page.getByText(
-          /Rainfall data originally from the Bureau of Meteorology/,
+          /SILO climate data/,
         ),
       ).toBeVisible();
       await expect(page.getByText(/Thank you to Matthew/)).toBeVisible();
