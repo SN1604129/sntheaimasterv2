@@ -14,6 +14,7 @@ const routes = [
   "/projects/healthcare-nlp",
   "/projects/smart-financial-assistant/demo",
   "/projects/healthcare-nlp/demo",
+  "/projects/bond-to-bondi",
   "/projects/ros2-robot-vision",
   ...additions.filter((project) => project.published !== false).map((project) => `/projects/${project.slug}`),
   "/blog",
@@ -36,6 +37,7 @@ test("all routes render semantic pages at 375px, 768px and 1440px without overfl
       const response = await page.goto(route);
       expect(response?.status(), `${route} at ${width}px`).toBe(200);
       await expect(page.locator("h1")).toHaveCount(1);
+      if (route === "/projects/bond-to-bondi") await page.locator("#methods").waitFor();
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,
       );
@@ -248,6 +250,7 @@ test("WCAG AA checks pass on every route in dark and light mode", async ({
     for (const route of routes) {
       await page.goto(route);
       await page.evaluate(() => document.fonts.ready);
+      if (route === "/projects/bond-to-bondi") await page.locator("#methods").waitFor();
       const results = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
         .analyze();

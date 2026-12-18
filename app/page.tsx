@@ -1,3 +1,4 @@
+import { LabCard } from "@/components/bond-to-bondi/card";
 import Link from "next/link";
 import Image from "next/image";
 import { Icon } from "@/components/icon";
@@ -248,6 +249,7 @@ export default function HomePage() {
           <h2 id="more-heading">{home.more.title}</h2>
           <span>{home.more.description}</span>
         </div>
+        <LabCard />
         <div className="more-projects">
           {moreProjects.map((project) => (
             <article className="small-project reveal" key={project.title}>

@@ -10,6 +10,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/",
     "/work-with-me",
     "/blog",
+    "/projects",
+    "/projects/bond-to-bondi",
     "/resume",
     "/privacy",
     ...projects.map(({ slug }) => `/projects/${slug}`),

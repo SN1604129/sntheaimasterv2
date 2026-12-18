@@ -1,3 +1,4 @@
+import { LabCard } from "@/components/bond-to-bondi/card";
 import {
   projects,
   featuredProjects,
@@ -43,6 +44,7 @@ export default function ProjectsPage() {
           extends into other settings.
         </p>
       </header>
+      <LabCard />
       <ProjectsBrowser projects={ordered} />
       <section
         className="project-more"

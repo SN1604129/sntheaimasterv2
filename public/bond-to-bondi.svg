@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 390" fill="none">
+ <defs>
+  <pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" stroke="#a7d1cb" opacity=".14"/></pattern>
+  <pattern id="wave" width="48" height="24" patternUnits="userSpaceOnUse"><path d="M0 8 Q12 -2 24 8 T48 8" stroke="#ace4dc" stroke-width="1.4" opacity=".54"/></pattern>
+  <clipPath id="frame"><rect width="560" height="390" rx="18"/></clipPath>
+ </defs>
+ <g clip-path="url(#frame)">
+ <rect width="560" height="390" fill="#14213d"/><rect width="560" height="390" fill="url(#grid)"/>
+ <circle cx="420" cy="118" r="69" fill="#e9c46a"/>
+ <path d="M200 246 Q320 79 457 246 M200 246 Q320 126 457 246 M188 247H508" stroke="#79bbb9" stroke-width="6"/>
+ <path d="M255 194V245 M277 182V245 M299 169V245 M321 163V245 M343 166V245 M365 171V245 M387 181V245 M409 198V245" stroke="#79bbb9" stroke-width="3"/>
+ <path d="M0 243Q164 211 285 256T560 229V390H0" fill="#0f8b8d"/>
+ <g fill="#fff9ec"><path d="M418 267Q400 200 355 184Q367 222 375 267Z"/><path d="M449 267Q441 207 391 174Q399 218 414 267Z"/><path d="M434 267Q445 218 503 204L471 267Z"/></g>
+ <path d="M0 281C164 322 360 219 560 290V390H0" fill="#145566"/>
+ <g transform="rotate(-9 171 181)">
+ <path d="M76 40H277V303L267 294 257 303 247 294 237 303 227 294 217 303 207 294 197 303 187 294 177 303 167 294 157 303 147 294 137 303 127 294 117 303 107 294 97 303 87 294 76 303Z" fill="#f8f9f6"/>
+ <path d="M101 93H249M101 214H249" stroke="#14213d" stroke-dasharray="4 5"/>
+ <text x="101" y="77" font-family="monospace" font-weight="bold" letter-spacing="3" font-size="17" fill="#14213d">RENT / NSW</text>
+ <path d="M102 115H155M218 115H248M102 132H135M228 132H248M102 235H145M102 248H166" stroke="#8292a4" stroke-width="6"/>
+ <path d="M105 194L141 176 180 183 217 160 248 150" stroke="#0f8b8d" stroke-width="4"/>
+ <g fill="#14213d"><circle cx="105" cy="194" r="5"/><circle cx="141" cy="176" r="5"/><circle cx="180" cy="183" r="5"/><circle cx="217" cy="160" r="5"/><circle cx="248" cy="150" r="5"/></g>
+ <text x="248" y="251" text-anchor="end" fill="#14213d" font-family="monospace" font-size="26" font-weight="bold">$/wk</text>
+ </g>
+ <path d="M0 263Q99 251 203 306T415 302T560 313V390H0" fill="#0f8b8d"/>
+ <path d="M0 263Q99 251 203 306T415 302T560 313V390H0" fill="url(#wave)"/>
+ <path d="M304 143L358 107 422 133 514 56" stroke="#f8f9f6" stroke-dasharray="5 5" stroke-width="2"/>
+ <g fill="#0f8b8d" stroke="#f8f9f6" stroke-width="3"><circle cx="304" cy="143" r="7"/><circle cx="358" cy="107" r="7"/><circle cx="422" cy="133" r="7"/><circle cx="514" cy="56" r="7"/></g>
+ </g>
+</svg>
