@@ -212,15 +212,8 @@ export function Swim({
       id="swimcast"
       index="03 / SwimCast · Logistic regression"
       title="Move a storm across Sydney."
-      lead="Drag the cloud or use the slider. Compare the modelled chance of a water sample exceeding 100 cfu of enterococci per 100 mL."
+      lead="Drag the cloud or use the slider. Compare the modelled chance of a water sample exceeding 100 cfu of enterococci per 100 mL in a historical summer scenario."
     >
-      <aside className={s.notice}>
-        Historical summer scenario only. The study cutoff cannot establish
-        swimming safety.{" "}
-        <a href="https://beachwatch.nsw.gov.au/">
-          Check today’s official Beachwatch forecast ↗
-        </a>
-      </aside>
       <div className={s.duo}>
         <div>
           <MapView model={model} input={input} update={update} />
@@ -297,6 +290,12 @@ export function Swim({
               </p>
             </div>
           </div>
+          <aside className={s.notice}>
+            Learning project, not official advice. It misses some unsafe days.
+            Always check the official{" "}
+            <a href="https://beachwatch.nsw.gov.au/">NSW Beachwatch forecast</a>{" "}
+            before swimming.
+          </aside>
           <h4>Average probability by site type</h4>
           <div className={s.chart}>
             <ResponsiveContainer width="100%" height="100%">
@@ -361,8 +360,8 @@ export function Swimmers({ model }: { model: SwimCast }) {
     <Section
       id="threshold"
       index="04 / The 100 swimmers game"
-      title="What does a warning cost?"
-      lead="Each swimmer stands for one of 100 scaled test samples. The icons show classification errors. No one’s health was measured."
+      title="What does a missed sample cost?"
+      lead="The 100 icons represent historical water samples. Change the threshold to see missed elevated counts and false alarms. These results cannot establish swimming safety."
     >
       <div className={s.duo}>
         <div className={s.panel}>

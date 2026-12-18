@@ -7,6 +7,6 @@ export const ownerTodos = [
   ...projects.flatMap((project) => project.todos),
   "TODO: Add exact repository links for ROS2, NeMA-LC / NeMA-Lite, StressTwinNet and the infectious-disease thesis. Current links explicitly point to your GitHub profile.",
   "TODO: Add the thesis dataset and evaluation split for the approximately 92% accuracy result.",
-  "TODO: Enable Vercel Web Analytics in the deployed project; check custom-event plan availability for enquiry conversions.",
+  "TODO: Check Vercel page views after deployment. Keep forms and calculator inputs out of analytics.",
   "TODO: Connect sntheaimaster.com and www.sntheaimaster.com in Vercel and apply the exact DNS records Vercel provides.",
 ];

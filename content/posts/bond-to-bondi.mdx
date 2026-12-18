@@ -1,4 +1,6 @@
-Say you pay **\$750 a week** for a two-bedroom flat in Bexley. My rent model puts it at **\$702**. So why does the receipt still say “Fair”?
+import DataSources from "@/content/bond-to-bondi-sources.mdx"
+
+Suppose a two-bedroom unit in Parramatta costs **\$700 a week**. My rent model puts it at **\$744**. So why does the receipt still say “Fair”?
 
 I built [Bond to Bondi](/projects/bond-to-bondi) to try out two questions I hear in Sydney. Am I paying too much rent? And after a couple of rainy days, what might a water sample at my beach show?
 
@@ -6,17 +8,17 @@ For the Week 1 project in **Crack AI Interviews**, I wrote two regression models
 
 > SwimCast uses historical data. It can’t tell you whether it’s safe to swim today. Check the [official NSW Beachwatch forecast](https://beachwatch.nsw.gov.au/) before heading out.
 
-## Why a \$48 difference still looks fair
+## Why a \$44 difference still looks fair
 
-Open [FairRent](/projects/bond-to-bondi#fairrent) and try the starting example. Choose postcode **2207**, two bedrooms and **Flat / unit**, then enter **750** as your weekly rent.
+Open [FairRent](/projects/bond-to-bondi#fairrent) and try the starting example. Choose **Parramatta (2150)**, two bedrooms and **Flat / unit**, then enter **700** as the weekly rent.
 
-The receipt starts at \$445 for a reference studio. Two bedrooms add \$280. The flat is the reference dwelling type, so that line adds zero. The postcode subtracts \$87 and the time trend adds \$64. That gives **\$702 a week** for November 2026.
+The receipt starts at \$445 for a reference studio. Two bedrooms add \$280. The unit is the reference dwelling type, so that line adds zero. The postcode subtracts \$48 and the time trend adds \$67. That gives **\$744 a week** for November 2026.
 
-The “Fair” label comes from a second calculation. I divided actual rent by predicted rent for each rental in the test period. I used the middle 80% of those ratios to draw the range on the receipt. For this flat it runs from **\$539 to \$862**. That’s why \$750 falls inside it.
+The “Fair” label comes from a second calculation. I divided actual rent by predicted rent for each rental in the test period. I used the middle 80% of those ratios to draw the range on the receipt. For this unit it runs from **\$571 to \$914**. That’s why \$700 falls inside it.
 
-That wide range is worth paying attention to. Bexley and Bardwell Park share postcode 2207, so the model gives identical estimates for otherwise identical inputs in both suburbs. It has no idea whether a flat has a new kitchen or sits above a busy road. The band describes past errors. It can’t establish what a particular flat is worth.
+That wide range is worth paying attention to. Parramatta and Harris Park share postcode 2150, so the model gives identical estimates for otherwise identical inputs in both suburbs. It has no idea whether a unit has a new kitchen or sits above a busy road. The band describes past errors. It can’t establish what a particular unit is worth.
 
-Now change just the bedroom count to three. The estimate jumps to **\$896**. Watch the postcode line change too. The model adds its weights in log space, so each adjustment acts on the running dollar total. Even with the same postcode weight, the dollar amount changes.
+Now change just the bedroom count to three. The estimate jumps to **\$950**. Watch the postcode line change too. The model adds its weights in log space, so each adjustment acts on the running dollar total. Even with the same postcode weight, the dollar amount changes.
 
 ## A simple median beat my regression
 
@@ -91,3 +93,5 @@ Open the [overfitting demo](/projects/bond-to-bondi#overfit) and turn up the pol
 The [Week 1 theory post](/blog/regression-metrics-bias-variance) covers regression, metrics and bias–variance. The [Python pipeline and notebooks](https://github.com/SN1604129/ai-interview-prep/tree/main/week-01-bond-to-bondi) and [full test results](https://github.com/SN1604129/ai-interview-prep/blob/main/week-01-bond-to-bondi/reports/metrics.json) are on GitHub.
 
 Next week I’ll move on to neural networks, backpropagation and transformers.
+
+<DataSources />

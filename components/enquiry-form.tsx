@@ -2,7 +2,6 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { track } from "@vercel/analytics";
 import { profile } from "@/content/profile";
 import { enquiry } from "@/content/services";
 import {
@@ -109,12 +108,6 @@ export function EnquiryForm({
       setStatus("success");
       setValues({ ...empty });
       form.current?.reset();
-      // Only non-identifying service information is recorded; never names, emails or project text.
-      try {
-        track("Enquiry submitted", { service });
-      } catch {
-        /* Analytics never prevents a successful enquiry. */
-      }
     } catch {
       setStatus("error");
       setMessage(

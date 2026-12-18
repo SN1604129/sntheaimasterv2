@@ -52,6 +52,7 @@ function Picker({
         type="text"
         role="combobox"
         autoComplete="off"
+        spellCheck={false}
         aria-autocomplete="list"
         aria-expanded={query !== null}
         aria-controls="places"
@@ -270,6 +271,7 @@ export function Rent({
             Your weekly rent (AUD)
             <input
               type="number"
+              autoComplete="off"
               inputMode="numeric"
               min="1"
               max="99999"
@@ -287,42 +289,49 @@ export function Rent({
             />
           </label>
           <p className={s.small}>
-            Estimate for {month(model.month)}. Your entries stay in this tab.
+            Estimate for {month(model.month)}. Everything runs in your browser.
+            Nothing you type is stored or sent.
           </p>
         </div>
-        <div className={s.receipt}>
-          <div className={s.between}>
-            <b>FAIRRENT</b>
-            <span>{month(model.month)} · AUD</span>
-          </div>
-          <div>
-            {contributions.map(({ label, amount }, i) => (
-              <div className={s.entry} key={label + amount}>
-                <span>{label}</span>
-                <span>
-                  {amount < 0 ? "−" : i && amount ? "+" : ""}
-                  {dollars(Math.abs(amount))}
-                </span>
-              </div>
-            ))}
-          </div>
-          <div className={s.between}>
-            <span>Fair rent</span>
-            <strong>
-              <Animated value={rent} format={dollars} />
-              <small> / wk</small>
-            </strong>
-          </div>
-          {input.weekly > 0 && (
+        <div className={s.receiptGroup}>
+          <div className={s.receipt}>
             <div className={s.between}>
-              <span>Your rent</span>
-              <b>{dollars(input.weekly)}</b>
+              <b>FAIRRENT</b>
+              <span>{month(model.month)} · AUD</span>
             </div>
-          )}
-          <div className={s.barcode} aria-hidden="true" />
-          <small>
-            SYD · {place.postcode} · {input.bedrooms} BED · {input.dwelling}
-          </small>
+            <div>
+              {contributions.map(({ label, amount }, i) => (
+                <div className={s.entry} key={label + amount}>
+                  <span>{label}</span>
+                  <span>
+                    {amount < 0 ? "−" : i && amount ? "+" : ""}
+                    {dollars(Math.abs(amount))}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className={s.between}>
+              <span>Fair rent</span>
+              <strong>
+                <Animated value={rent} format={dollars} />
+                <small> / wk</small>
+              </strong>
+            </div>
+            {input.weekly > 0 && (
+              <div className={s.between}>
+                <span>Your rent</span>
+                <b>{dollars(input.weekly)}</b>
+              </div>
+            )}
+            <div className={s.barcode} aria-hidden="true" />
+            <small>
+              SYD · {place.postcode} · {input.bedrooms} BED · {input.dwelling}
+            </small>
+          </div>
+          <p className={s.small}>
+            An estimate from past rental bond data, not a valuation or financial
+            advice.
+          </p>
         </div>
       </div>
       <div className={s.duo}>

@@ -142,7 +142,7 @@ The layout includes `@vercel/analytics/next` on Vercel. Enable Web Analytics in 
 
 To display visitor counts on published articles, set `VERCEL_ANALYTICS_TOKEN` and `VERCEL_ANALYTICS_PROJECT_ID` as server-side environment variables. Set `VERCEL_ANALYTICS_TEAM_ID` for team-owned projects. The site displays the aggregate production visitor count reported for each article. The dashboard and API use the same visit data. [Vercel Web Analytics API](https://vercel.com/docs/analytics/web-analytics-api)
 
-On provider-accepted submissions, the form emits **`Enquiry submitted`** with the service category only. Names, emails, organisations and messages are not sent in custom events. Confirm [custom-event availability for your plan](https://vercel.com/docs/analytics/custom-events). Non-identifying project, article, resume and repository actions are also tracked. Analytics failure does not interrupt navigation or enquiry delivery.
+Only page views are sent to Vercel Web Analytics. The client discards custom events and strips query strings and fragments from the reported URL. Forms and calculator controls send no analytics events.
 
 ## SEO and accessibility
 

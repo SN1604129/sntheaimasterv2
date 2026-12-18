@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { pageMetadata } from "@/lib/metadata";
 import { Lab } from "@/components/bond-to-bondi/lab";
+import DataSources from "@/content/bond-to-bondi-sources.mdx";
 import styles from "@/components/bond-to-bondi/lab.module.css";
 const repo =
   "https://github.com/SN1604129/ai-interview-prep/tree/main/week-01-bond-to-bondi";
@@ -75,29 +76,9 @@ export default function Page() {
           </a>
           <a href={repo + "/reports/figures"}>Download charts ↗</a>
         </div>
-        <p>
-          Rental lodgements from{" "}
-          <a href="https://www.nsw.gov.au/housing-and-construction/rental-forms-surveys-and-data/rental-bond-data">
-            NSW Fair Trading
-          </a>
-          . Water samples from{" "}
-          <a href="https://beachwatch.nsw.gov.au/waterMonitoring/waterQualityData">
-            NSW Beachwatch
-          </a>
-          . Rain observations from the{" "}
-          <a href="https://www.bom.gov.au/climate/data/">
-            Bureau of Meteorology
-          </a>{" "}
-          via{" "}
-          <a href="https://www.ncei.noaa.gov/pub/data/ghcn/daily/">
-            NOAA GHCN-Daily
-          </a>
-          . Locality names from{" "}
-          <a href="https://github.com/matthewproctor/australianpostcodes">
-            Matthew Proctor and contributors
-          </a>
-          .
-        </p>
+      </section>
+      <section className={styles.sources}>
+        <DataSources />
       </section>
     </article>
   );

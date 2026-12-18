@@ -25,6 +25,9 @@ async function load<K extends keyof Models>(
 ): Promise<Models[K]> {
   const response = await fetch("/models/bond-to-bondi/" + key + ".json", {
     signal,
+    mode: "same-origin",
+    redirect: "error",
+    credentials: "omit",
   });
   if (!response.ok) throw Error(key);
   const json = await response.json();
@@ -92,11 +95,11 @@ function Workspace({ data }: { data: Models }) {
   const { fairrent: rent, swimcast: swim, story } = data;
   const [home, setHome] = useState<RentInputs>({
     postcode:
-      rent.postcodes.find((p) => p.postcode === 2207)?.postcode ??
+      rent.postcodes.find((p) => p.postcode === 2150)?.postcode ??
       rent.postcodes[0].postcode,
     bedrooms: 2,
     dwelling: "F",
-    weekly: 750,
+    weekly: 700,
   });
   const [water, setWater] = useState<SwimInputs>({
     beach:

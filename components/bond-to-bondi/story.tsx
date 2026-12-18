@@ -564,7 +564,7 @@ export function Chapters({ data: d }: { data: Story }) {
         sites.at(-1)!.name +
         " the figure was " +
         sites.at(-1)!.pct_safe.toFixed(1) +
-        "%. Unsampled days and today’s conditions remain unknown.",
+        "%. These past samples cannot tell you whether to swim today.",
     ],
     [
       "The model check",

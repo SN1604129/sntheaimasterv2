@@ -58,8 +58,111 @@ test("the Week 1 project post links the series, results and working lab", async 
   await body.getByRole("link", { name: "FairRent" }).click();
   await expect(page).toHaveURL(lab + "#fairrent");
   await expect(page.locator("#fairrent")).toBeInViewport();
-  await expect(page.locator("#fairrent")).toContainText("$702");
+  await expect(page.locator("#fairrent")).toContainText("$744");
   await expect(page.locator('a[href="' + article + '"]')).toBeVisible();
+});
+
+test("Bond to Bondi shows its model limits and sources on mobile and desktop", async ({
+  page,
+}) => {
+  const violations: string[] = [];
+  page.on("console", (msg) => {
+    if (/content.security.policy|violates the following/i.test(msg.text()))
+      violations.push(msg.text());
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const width of [375, 1440]) {
+    await page.setViewportSize({ width, height: 860 });
+    for (const path of [article, lab]) {
+      const response = await page.goto(path);
+      const headers = response!.headers();
+      expect(headers["x-content-type-options"]).toBe("nosniff");
+      expect(headers["referrer-policy"]).toBe(
+        "strict-origin-when-cross-origin",
+      );
+      expect(headers["x-frame-options"]).toBe("SAMEORIGIN");
+      expect(headers["permissions-policy"]).toBe(
+        "camera=(), microphone=(), geolocation=()",
+      );
+      expect(headers["content-security-policy"]).toContain(
+        "frame-ancestors 'self'",
+      );
+      await expect(
+        page.getByText(
+          "Independent learning project. Not affiliated with or endorsed by the NSW Government, Beachwatch or the Bureau of Meteorology.",
+        ),
+      ).toBeVisible();
+      await expect(
+        page.getByText(
+          "Changes made: data was filtered to Greater Sydney, cleaned and aggregated for modelling.",
+        ),
+      ).toBeVisible();
+      await expect(
+        page.locator('a[href="https://creativecommons.org/licenses/by/4.0/"]'),
+      ).toHaveCount(2);
+      await expect(
+        page.getByText(/© State Government of NSW and NSW Department/),
+      ).toBeVisible();
+      await expect(
+        page.getByText(
+          /Rainfall data originally from the Bureau of Meteorology/,
+        ),
+      ).toBeVisible();
+      await expect(page.getByText(/Thank you to Matthew/)).toBeVisible();
+      if (path === article) {
+        const body = page.locator(".prose");
+        for (const text of [
+          "Parramatta (2150)",
+          "$700",
+          "$744",
+          "$571 to $914",
+          "$950",
+        ]) {
+          await expect(body).toContainText(text);
+        }
+      } else {
+        await expect(page.getByLabel("Suburb or postcode")).toHaveValue(
+          "Parramatta · 2150",
+        );
+        await expect(page.getByLabel("Your weekly rent")).toHaveValue("700");
+        const rent = page.locator("#fairrent");
+        for (const text of [
+          "$445",
+          "+$280",
+          "−$48",
+          "+$67",
+          "$744",
+          "$571",
+          "$914",
+          "$44 below estimate",
+        ]) {
+          await expect(rent).toContainText(text);
+        }
+        await expect(
+          rent.getByText(
+            /Everything runs in your browser. Nothing you type is stored or sent./,
+          ),
+        ).toBeVisible();
+        await expect(
+          rent.getByText(
+            "An estimate from past rental bond data, not a valuation or financial advice.",
+          ),
+        ).toBeVisible();
+        await page.getByRole("button", { name: "More bedrooms" }).click();
+        await expect(rent).toContainText("$950");
+        const notice = page.locator("#swimcast aside");
+        await expect(notice).toHaveText(
+          "Learning project, not official advice. It misses some unsafe days. Always check the official NSW Beachwatch forecast before swimming.",
+        );
+        await expect(
+          notice.getByRole("link", { name: "NSW Beachwatch forecast" }),
+        ).toHaveAttribute("href", "https://beachwatch.nsw.gov.au/");
+        await page.locator("#rain").press("End");
+        await expect(notice).toBeVisible();
+      }
+    }
+  }
+  expect(violations).toEqual([]);
 });
 
 test("the Sydney lab is reachable, calculates in the browser and exports a private share card", async ({
@@ -92,6 +195,10 @@ test("the Sydney lab is reachable, calculates in the browser and exports a priva
     /ai-interview-prep.*week-01-bond-to-bondi/,
   );
   const api: string[] = [];
+  const location = page.url();
+  const storage = await page.evaluate(() =>
+    JSON.stringify([localStorage, sessionStorage]),
+  );
   page.on("request", (r) => {
     if (r.method() === "POST" || r.url().includes("/api/")) api.push(r.url());
   });
@@ -143,6 +250,10 @@ test("the Sydney lab is reachable, calculates in the browser and exports a priva
     "https://www.sntheaimaster.com" + lab,
   );
   expect(api).toEqual([]);
+  expect(page.url()).toBe(location);
+  expect(
+    await page.evaluate(() => JSON.stringify([localStorage, sessionStorage])),
+  ).toEqual(storage);
   expect(await (await request.get("/sitemap.xml")).text()).toContain(lab);
   const scan = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

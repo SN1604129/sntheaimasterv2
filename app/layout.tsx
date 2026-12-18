@@ -1,11 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/inter";
 import "./globals.css";
-import { Analytics } from "@vercel/analytics/next";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { profile } from "@/content/profile";
-import { EngagementTracking } from "@/components/engagement-tracking";
+import { PageViewAnalytics } from "@/components/engagement-tracking";
 
 export const metadata: Metadata = {
   metadataBase: new URL(profile.url),
@@ -58,12 +57,7 @@ export default function RootLayout({
         <Header />
         <main id="main-content">{children}</main>
         <Footer />
-        {process.env.VERCEL === "1" && (
-          <>
-            <Analytics />
-            <EngagementTracking />
-          </>
-        )}
+        {process.env.VERCEL === "1" && <PageViewAnalytics />}
       </body>
     </html>
   );

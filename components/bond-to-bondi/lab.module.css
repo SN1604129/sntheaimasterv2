@@ -308,6 +308,13 @@
   color: var(--bg);
   font-weight: 600;
 }
+.receiptGroup {
+  display: flex;
+  flex-direction: column;
+}
+.receiptGroup .receipt {
+  flex: 1;
+}
 .receipt {
   position: relative;
   background:
@@ -470,6 +477,7 @@
   height: 320px;
 }
 .notice {
+  margin-top: 12px;
   font-size: 14px;
   background: var(--soft);
   padding: 16px 20px;

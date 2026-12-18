@@ -8,7 +8,7 @@ Every outstanding factual or account-setup placeholder is listed below. Repeated
 - [ ] **TODO: Resume review.** Review the generated one-page `public/Sudipta-Nath-Resume.pdf`. Correct `content/resume.json` and regenerate, or supply your final PDF under the same filename.
 - [ ] **TODO: LinkedIn.** Add the confirmed URL in `content/profile.ts`. No guessed link is displayed. When supplied, include it in the chosen public navigation/contact location as well as the Person schema.
 - [ ] **TODO: Vercel deployment and DNS.** Import the source, review its deployment, add apex and `www` domains, apply Vercel's exact DNS records and select the canonical redirect. Keep mail DNS records.
-- [ ] **TODO: Analytics.** Enable Vercel Web Analytics and confirm your plan supports the `Enquiry submitted` custom event. Verify a non-identifying event after a real successful enquiry.
+- [ ] **Analytics.** Check page views in Vercel Web Analytics after deployment. Keep forms and calculator inputs out of analytics.
 
 ## Truuth case study
 
