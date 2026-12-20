@@ -26,6 +26,7 @@
     "@next/mdx": "16.4.6",
     "@vercel/analytics": "^1.6.1",
     "katex": "^0.16.47",
+    "motion": "^15.0.3",
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",

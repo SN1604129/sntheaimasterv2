@@ -7,6 +7,7 @@ import {
   predictRent,
   predictSwimRisk,
 } from "@/lib/bond-to-bondi/models";
+import { useQuiet, easing } from "./motion";
 import { Animated, Stat, Section, pct, dollars } from "./shared";
 import { Rent as RentView, Replay as ReplayView } from "./rent";
 import { Swim as SwimView, Swimmers as SwimmersView } from "./swim";
@@ -82,11 +83,16 @@ export function Lab() {
         </button>
       </div>
     );
-  return data ? (
-    <Workspace data={data} />
-  ) : (
-    <div className={s.skeleton} role="status">
-      Loading Sydney data…
+  return (
+    <div className={s.stage} data-ready={!!data}>
+      {data && (
+        <div className={s.workspace}>
+          <Workspace data={data} />
+        </div>
+      )}
+      <div className={s.skeleton} aria-hidden={!!data} role="status">
+        Loading Sydney data…
+      </div>
     </div>
   );
 }
@@ -120,13 +126,23 @@ function Workspace({ data }: { data: Models }) {
     <>
       <div className={s.stats}>
         <Stat label="Sydney rental bonds">
-          <Animated value={story.bonds_n} />
+          <Animated enter value={story.bonds_n} />
         </Stat>
         <Stat label="Average weekly rent error">
-          <Animated value={rent.metrics.mae} format={dollars} />
+          <Animated
+            enter
+            value={rent.metrics.mae}
+            delay={0.12}
+            format={dollars}
+          />
         </Stat>
         <Stat label="Elevated samples detected">
-          <Animated value={swim.metrics.recall} format={pct} />
+          <Animated
+            enter
+            value={swim.metrics.recall}
+            delay={0.24}
+            format={pct}
+          />
         </Stat>
       </div>
       <nav className={s.jump} aria-label="Lab sections">
@@ -152,14 +168,6 @@ function Workspace({ data }: { data: Models }) {
       <Overfit model={data.bias_variance} />
       <Chapters data={story} />
       <SydneyCard
-        key={[
-          home.postcode,
-          home.bedrooms,
-          home.dwelling,
-          home.weekly,
-          water.rain,
-          water.beach.name,
-        ].join("/")}
         data={data}
         home={home}
         water={water}
@@ -200,10 +208,10 @@ function Workspace({ data }: { data: Models }) {
             <p>
               Logistic regression turns rainfall, summer, site and beach type
               into an exceedance score. We use three prior days of SILO rain
-              from the nearer of Sydney Airport (patched observations)
-              and a grid point near Terrey Hills (estimates). Winter validation
-              sets the highest cutoff with at least 80% recall. Spring 2026 is
-              held out.
+              from the nearer of Sydney Airport (patched observations) and a
+              grid point near Terrey Hills (estimates). Winter validation sets
+              the highest cutoff with at least 80% recall. Spring 2026 is held
+              out.
             </p>
           </div>
         </div>
@@ -299,8 +307,13 @@ function SydneyCard({
   ready: boolean;
   data: Models;
 }) {
+  const quiet = useQuiet();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [made, setMade] = useState(false);
+  const [generated, setGenerated] = useState<{
+    home: RentInputs;
+    water: SwimInputs;
+  }>();
+  const made = generated?.home === home && generated?.water === water;
   const [copy, setCopy] = useState("");
   const url = "https://www.sntheaimaster.com/projects/bond-to-bondi";
   function make() {
@@ -361,7 +374,21 @@ function SydneyCard({
       25,
     );
     draw(url.replace("https://www.", ""), 1010, 30);
-    setMade(true);
+    setGenerated({ home, water });
+    setCopy("");
+    if (!quiet) {
+      canvas.current?.animate(
+        [
+          { transform: "translateY(-18px) rotate(-2deg)", opacity: 0 },
+          { transform: "none", opacity: 1 },
+        ],
+        { duration: 460, easing },
+      );
+      canvas.current?.nextElementSibling?.animate(
+        [{ opacity: 0 }, { opacity: 0.6, offset: 0.28 }, { opacity: 0 }],
+        { duration: 300 },
+      );
+    }
   }
   return (
     <Section
@@ -415,16 +442,19 @@ function SydneyCard({
               </>
             )}
           </div>
-          <p role="status">{copy}</p>
+          <p role="status">{made ? copy : ""}</p>
         </div>
-        <canvas
-          hidden={!made}
-          className={s.canvas}
-          ref={canvas}
-          width={1080}
-          height={1080}
-          aria-label="My Sydney rent and rain scenario card"
-        />
+        <div className={s.photo} hidden={!made}>
+          <canvas
+            hidden={!made}
+            className={s.canvas}
+            ref={canvas}
+            width={1080}
+            height={1080}
+            aria-label="My Sydney rent and rain scenario card"
+          />
+          <i aria-hidden="true" />
+        </div>
       </div>
     </Section>
   );

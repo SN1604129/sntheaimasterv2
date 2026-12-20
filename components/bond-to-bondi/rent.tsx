@@ -1,20 +1,20 @@
-import { useEffect, useMemo, useState } from "react";
 import {
-  LineChart,
-  Line,
-  CartesianGrid,
-  ResponsiveContainer,
-  XAxis,
-  YAxis,
-  Tooltip,
-} from "recharts";
+  useEffect,
+  memo,
+  useMemo,
+  useState,
+  useRef,
+  useLayoutEffect,
+} from "react";
+import { motion, useTransform, useInView } from "motion/react";
+import { easing, useFollow, useQuiet } from "./motion";
 import {
   type FairRent,
   type RentInputs,
   type Place,
   predictRent,
 } from "@/lib/bond-to-bondi/models";
-import { Animated, axis, tip, Section, month, dollars } from "./shared";
+import { Animated, Section, month, dollars } from "./shared";
 import s from "./lab.module.css";
 
 function Picker({
@@ -130,7 +130,26 @@ function Picker({
     </div>
   );
 }
-function Waterfall({ items }: { items: { label: string; amount: number }[] }) {
+const signed = (v: number) =>
+  (Math.round(v) < 0 ? "−" : Math.round(v) > 0 ? "+" : "") +
+  dollars(Math.abs(v));
+function BarAmount({ amount, signed }: { amount: number; signed: boolean }) {
+  const amountSpring = useFollow(amount);
+  const label = useTransform(amountSpring, (v) => {
+    const n = Math.round(v);
+    return (signed && n > 0 ? "+" : "") + n;
+  });
+  return <motion.tspan>{label}</motion.tspan>;
+}
+function Waterfall({
+  items,
+  focus,
+  highlight,
+}: {
+  items: { label: string; amount: number }[];
+  focus: number;
+  highlight: (i: number) => void;
+}) {
   const sums = items.map((_, i) =>
     items.slice(0, i + 1).reduce((a, b) => a + b.amount, 0),
   );
@@ -147,8 +166,17 @@ function Waterfall({ items }: { items: { label: string; amount: number }[] }) {
         const start = i === 5 ? 0 : sums[i - 1] || 0,
           x = 8 + i * 59;
         return (
-          <g key={i}>
+          <g
+            key={i}
+            data-bar={i}
+            data-focus={focus === i}
+            onPointerEnter={() => highlight(i)}
+            onPointerLeave={() => highlight(-1)}
+          >
+            <rect x={x} y={0} width={44} height={190} fill="transparent" />
             <rect
+              style={{ transformOrigin: "center " + y(start) + "px" }}
+              data-grow=""
               x={x}
               width="44"
               y={Math.min(y(v), y(start))}
@@ -177,8 +205,7 @@ function Waterfall({ items }: { items: { label: string; amount: number }[] }) {
               y={Math.min(y(v), y(start)) - 6}
               textAnchor="middle"
             >
-              {i > 0 && i < 5 && v > start ? "+" : ""}
-              {v - start}
+              <BarAmount amount={v - start} signed={i > 0 && i < 5} />
             </text>
             <text x={x + 22} y="186" textAnchor="middle">
               {["Base", "Beds", "Type", "Area", "Time", "Rent"][i]}
@@ -187,6 +214,48 @@ function Waterfall({ items }: { items: { label: string; amount: number }[] }) {
         );
       })}
     </svg>
+  );
+}
+
+function Band({
+  low,
+  high,
+  weekly,
+  verdict,
+}: {
+  low: number;
+  high: number;
+  weekly: number;
+  verdict: string;
+}) {
+  // Map all three positions to one scale so the marker crosses the band
+  // exactly when the input crosses the model bounds.
+  const max = Math.max(high * 1.35, weekly * 1.05, 1250);
+  const x = useFollow((low / max) * 100),
+    width = useFollow((high - low) / max),
+    marker = useFollow((weekly / max) * 100);
+  const translate = useTransform(x, (n) => n + "%");
+  const at = useTransform(marker, (n) => n + "%");
+  return (
+    <div className={s.range}>
+      <motion.div className={s.band} style={{ x: translate, scaleX: width }} />
+      {weekly > 0 && (
+        <motion.div className={s.marker} style={{ x: at }}>
+          <i key={verdict} data-verdict={verdict}>
+            {verdict === "Bargain" &&
+              [0, 1, 2, 3].map((i) => (
+                <span
+                  aria-hidden="true"
+                  key={i}
+                  style={{ transform: "rotate(" + i * 90 + "deg)" }}
+                >
+                  ✦
+                </span>
+              ))}
+          </i>
+        </motion.div>
+      )}
+    </div>
   );
 }
 
@@ -202,11 +271,101 @@ export function Rent({
   const place = model.postcodes.find((p) => p.postcode === input.postcode)!;
   const result = useMemo(() => predictRent(input, model), [input, model]);
   const { low, high, rent, contributions } = result;
-  const marker = (v: number) =>
-    Math.max(
-      1,
-      Math.min(99, 50 + ((v - (low + high) / 2) / (high - low)) * 48),
+  const paper = useRef<HTMLDivElement>(null);
+  const visible = useInView(paper, { once: true });
+  const quiet = useQuiet();
+  const [focus, highlight] = useState(-1);
+  const previous = useRef(input);
+  const [printed, setPrinted] = useState(result);
+  useLayoutEffect(() => {
+    const root = paper.current?.closest("section");
+    const old = previous.current;
+    previous.current = input;
+    const pulse = input.bedrooms === old.bedrooms + 1;
+    if (!root || !visible || quiet) return;
+    const jobs: Animation[] = [];
+    const play = (
+      sel: string,
+      frames: Keyframe[],
+      duration: number,
+      delay = 0,
+      stagger = 0,
+    ) => {
+      root.querySelectorAll(sel).forEach((el, i) =>
+        jobs.push(
+          el.animate(frames, {
+            duration,
+            delay: delay + i * stagger,
+            easing,
+            fill: "backwards",
+          }),
+        ),
+      );
+    };
+    play(
+      "[data-row]",
+      [
+        { transform: "none", opacity: 1 },
+        {
+          transform: "perspective(200px) rotateX(85deg) translateY(-3px)",
+          opacity: 0,
+          offset: 0.25,
+        },
+        { transform: "translateY(-9px)", opacity: 0, offset: 0.26 },
+        { transform: "none", opacity: 1 },
+      ],
+      360,
+      0,
+      60,
     );
+    const timer = window.setTimeout(() => setPrinted(result), 90);
+    play(
+      "[data-grow]",
+      [{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }],
+      255,
+      95,
+      60,
+    );
+    play(
+      "[data-divider]",
+      [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+      210,
+      320,
+    );
+    play(
+      "[data-total]",
+      [
+        { opacity: 0, transform: "translateY(-5px)" },
+        { opacity: 1, transform: "none" },
+      ],
+      260,
+      490,
+    );
+    play(
+      "[data-badge]",
+      [
+        { opacity: 0, transform: "perspective(300px) rotateX(-85deg)" },
+        { opacity: 1, transform: "none" },
+      ],
+      300,
+      360,
+    );
+    if (pulse)
+      play(
+        '[data-row="1"]',
+        [
+          { transform: "scale(1)" },
+          { transform: "scale(1.04)" },
+          { transform: "scale(1)" },
+        ],
+        360,
+        335,
+      );
+    return () => {
+      clearTimeout(timer);
+      jobs.forEach((job) => job.cancel());
+    };
+  }, [input, quiet, result, visible]);
   const local = model.postcodes
     .filter(
       (p) => p.region === place.region && p.median_rent < place.median_rent,
@@ -243,7 +402,9 @@ export function Rent({
               >
                 −
               </button>
-              <b>{input.bedrooms}</b>
+              <b>
+                <Animated value={input.bedrooms} />
+              </b>
               <button
                 aria-label="More bedrooms"
                 disabled={input.bedrooms === 6}
@@ -294,33 +455,54 @@ export function Rent({
           </p>
         </div>
         <div className={s.receiptGroup}>
-          <div className={s.receipt}>
+          <div className={s.receipt} ref={paper}>
             <div className={s.between}>
               <b>FAIRRENT</b>
               <span>{month(model.month)} · AUD</span>
             </div>
             <div>
-              {contributions.map(({ label, amount }, i) => (
-                <div className={s.entry} key={label + amount}>
-                  <span>{label}</span>
-                  <span>
-                    {amount < 0 ? "−" : i && amount ? "+" : ""}
-                    {dollars(Math.abs(amount))}
-                  </span>
-                </div>
-              ))}
+              {(quiet || !visible ? result : printed).contributions.map(
+                ({ label, amount }, i) => (
+                  <div
+                    className={s.entry}
+                    key={i}
+                    data-row={i}
+                    data-focus={focus === i}
+                    onPointerEnter={() => highlight(i)}
+                    onPointerLeave={() => highlight(-1)}
+                  >
+                    <span>{label}</span>
+                    <span>
+                      <Animated
+                        value={amount}
+                        format={i ? signed : dollars}
+                        delay={i * 0.06}
+                      />
+                    </span>
+                  </div>
+                ),
+              )}
+              <i data-divider="" className={s.divider} />
             </div>
-            <div className={s.between}>
+            <div
+              className={s.between}
+              data-total=""
+              data-focus={focus === 5}
+              onPointerEnter={() => highlight(5)}
+              onPointerLeave={() => highlight(-1)}
+            >
               <span>Fair rent</span>
               <strong>
-                <Animated value={rent} format={dollars} />
+                <Animated value={rent} format={dollars} delay={0.48} />
                 <small> / wk</small>
               </strong>
             </div>
             {input.weekly > 0 && (
               <div className={s.between}>
                 <span>Your rent</span>
-                <b>{dollars(input.weekly)}</b>
+                <b>
+                  <Animated value={input.weekly} format={dollars} />
+                </b>
               </div>
             )}
             <div className={s.barcode} aria-hidden="true" />
@@ -337,7 +519,11 @@ export function Rent({
       <div className={s.duo}>
         <div className={s.panel}>
           <h3>What moves the estimate?</h3>
-          <Waterfall items={contributions} />
+          <Waterfall
+            items={contributions}
+            focus={focus}
+            highlight={highlight}
+          />
           <p className={s.small}>
             Each line adds a learned weight in log space. The dollar changes
             depend on the order shown. The base is a reference studio at the
@@ -346,25 +532,38 @@ export function Rent({
         </div>
         <div className={s.panel}>
           <div aria-live="polite" className={s.between}>
-            <h3>{input.weekly > 0 ? result.verdict : "Estimated range"}</h3>
+            <h3 data-badge={input.weekly ? result.verdict : ""}>
+              {input.weekly > 0 ? result.verdict : "Estimated range"}
+            </h3>
             <b>
-              {input.weekly > 0
-                ? diff === 0
-                  ? "At estimate"
-                  : dollars(Math.abs(diff)) +
-                    (diff < 0 ? " below estimate" : " above estimate")
-                : ""}
+              {input.weekly > 0 ? (
+                diff === 0 ? (
+                  "At estimate"
+                ) : (
+                  <>
+                    <Animated value={Math.abs(diff)} format={dollars} />
+                    {diff < 0 ? " below estimate" : " above estimate"}
+                  </>
+                )
+              ) : (
+                ""
+              )}
             </b>
           </div>
-          <div className={s.range}>
-            {input.weekly > 0 && (
-              <i style={{ left: marker(input.weekly) + "%" }} />
-            )}
-          </div>
+          <Band
+            low={low}
+            high={high}
+            weekly={input.weekly}
+            verdict={result.verdict}
+          />
           <div className={s.between}>
-            <b>{dollars(low)}</b>
+            <b>
+              <Animated value={low} format={dollars} />
+            </b>
             <span>Middle 80%</span>
-            <b>{dollars(high)}</b>
+            <b>
+              <Animated value={high} format={dollars} />
+            </b>
           </div>
           <p className={s.small}>
             The range uses historical prediction errors. Individual homes vary
@@ -394,24 +593,134 @@ export function Rent({
   );
 }
 
+type Frame = FairRent["training_history"][number];
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const lossY = (loss: number) =>
+  144 - (130 * Math.log(loss / 0.02)) / Math.log(4);
+const LossPaths = memo(function LossPaths({ history }: { history: Frame[] }) {
+  return (
+    <>
+      {(["train_loss", "val_loss"] as const).map((key, i) => (
+        <polyline
+          key={key}
+          fill="none"
+          stroke={i ? "var(--sea)" : "var(--ink)"}
+          strokeWidth={3}
+          strokeDasharray={i ? "5 4" : undefined}
+          points={history
+            .map(
+              (r, j) =>
+                44 + (320 * j) / (history.length - 1) + "," + lossY(r[key]),
+            )
+            .join(" ")}
+        />
+      ))}
+    </>
+  );
+});
+// Compare like-for-like reference studios in the six postcodes on the left.
+// The scatter uses the last snapshot on x and the current snapshot on y.
+function Projection({ frame, last }: { frame: Frame; last: Frame }) {
+  const points = Object.keys(last.top_coefficients).map((key) => ({
+    x: Math.exp(last.intercept + last.top_coefficients[key]),
+    y: Math.exp(frame.intercept + frame.top_coefficients[key]),
+  }));
+  const avg = (key: "x" | "y") =>
+    points.reduce((sum, p) => sum + p[key], 0) / points.length;
+  const x = avg("x"),
+    y = avg("y");
+  const slope =
+    points.reduce((acc, p) => acc + (p.x - x) * (p.y - y), 0) /
+    points.reduce((acc, p) => acc + (p.x - x) ** 2, 0);
+  const lo = Math.min(...points.map((p) => p.x)) - 4,
+    hi = Math.max(...points.map((p) => p.x)) + 4;
+  const px = (v: number) => 18 + ((v - lo) / (hi - lo)) * 344;
+  const ceiling = Math.max(hi, ...points.map((p) => p.y)) + 6;
+  const py = (v: number) => 85 - ((v - lo) / (ceiling - lo)) * 76;
+  return (
+    <svg
+      viewBox="0 0 380 96"
+      className={s.fit}
+      role="img"
+      aria-label="Reference studio rents for the six postcode weights, final estimates across and current estimates up"
+    >
+      <path
+        d={"M18 " + py(lo) + " L362 " + py(hi)}
+        stroke="var(--muted)"
+        strokeDasharray="4 4"
+      />
+      <line
+        x1="18"
+        x2="362"
+        y1={py(y + slope * (lo - x))}
+        y2={py(y + slope * (hi - x))}
+        stroke="var(--sea)"
+        strokeWidth="3"
+        opacity=".54"
+      />
+      {points.map((p, i) => (
+        <circle key={i} cx={px(p.x)} cy={py(p.y)} r="4" fill="var(--ink)">
+          <title>
+            {dollars(p.y)} / {dollars(p.x)}
+          </title>
+        </circle>
+      ))}
+    </svg>
+  );
+}
 export function Replay({ model }: { model: FairRent }) {
   const history = model.training_history;
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
   const max = history.length - 1;
-  useEffect(() => {
-    if (!playing || step === max) return;
-    const id = setTimeout(() => setStep((x) => Math.min(max, x + 1)), 190);
-    return () => clearTimeout(id);
-  }, [playing, max, step]);
-  const frame = history[step];
-  const rows = history.slice(0, step + 1);
-  const peak = Math.max(
-    ...history.flatMap((row) =>
-      Object.values(row.top_coefficients).map(Math.abs),
-    ),
-  );
+  const quiet = useQuiet();
   const active = playing && step < max;
+  useEffect(() => {
+    if (!active) return;
+    if (quiet) {
+      const timer = window.setInterval(
+        () => setStep((n) => Math.min(max, Math.floor(n) + 1)),
+        3000 / max,
+      );
+      return () => window.clearInterval(timer);
+    }
+    let id = 0,
+      last = performance.now();
+    const tick = (now: number) => {
+      const elapsed = Math.max(0, now - last);
+      setStep((x) => Math.min(max, x + (elapsed * max) / 3000));
+      last = now;
+      id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [active, quiet, max]);
+  const base = Math.floor(step),
+    a = history[base],
+    b = history[Math.min(max, base + 1)];
+  const lerp = (u: number, v: number) => mix(u, v, step - base);
+  const frame: Frame = {
+    epoch: Math.round(lerp(a.epoch, b.epoch)),
+    intercept: lerp(a.intercept, b.intercept),
+    train_loss: lerp(a.train_loss, b.train_loss),
+    val_loss: lerp(a.val_loss, b.val_loss),
+    top_coefficients: Object.fromEntries(
+      Object.entries(a.top_coefficients).map(([key, v]) => [
+        key,
+        lerp(v, b.top_coefficients[key]),
+      ]),
+    ),
+  };
+  const peak = useMemo(
+    () =>
+      Math.max(
+        ...history.flatMap((r) =>
+          Object.values(r.top_coefficients).map(Math.abs),
+        ),
+      ),
+    [history],
+  );
+
   return (
     <Section
       id="training"
@@ -435,7 +744,7 @@ export function Replay({ model }: { model: FairRent }) {
             min={0}
             max={max}
             aria-label="Training snapshot"
-            value={step}
+            value={Math.round(step)}
             onChange={(e) => {
               setPlaying(false);
               setStep(+e.target.value);
@@ -444,6 +753,17 @@ export function Replay({ model }: { model: FairRent }) {
           <span>
             Epoch {frame.epoch} / {history[max].epoch} · Loss{" "}
             {frame.train_loss.toFixed(4)}
+            {step === max && (
+              <span
+                className={s.tick}
+                role="img"
+                aria-label="converged"
+                title="converged"
+              >
+                {" "}
+                ✓
+              </span>
+            )}
           </span>
         </div>
         <div className={s.duo}>
@@ -458,10 +778,21 @@ export function Replay({ model }: { model: FairRent }) {
                 <div>
                   <i
                     style={{
-                      width: (100 * Math.abs(v)) / peak + "%",
+                      transform: "scaleX(" + Math.abs(v) / peak + ")",
                       background: v < 0 ? "var(--gold)" : "var(--sea)",
                     }}
-                  />
+                  >
+                    <span
+                      style={{
+                        opacity: Math.min(
+                          1,
+                          Math.abs(
+                            b.top_coefficients[name] - a.top_coefficients[name],
+                          ) * 180,
+                        ),
+                      }}
+                    />
+                  </i>
                 </div>
               </div>
             ))}
@@ -471,50 +802,63 @@ export function Replay({ model }: { model: FairRent }) {
             <p className={s.small}>
               Half mean squared log error · lower is better
             </p>
-            <div className={s.chart}>
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart
-                  data={rows}
-                  margin={{ top: 20, right: 22, bottom: 6, left: 0 }}
+            <svg
+              viewBox="0 0 380 170"
+              className={s.curves}
+              role="img"
+              aria-label="Training and validation loss"
+            >
+              <defs>
+                <clipPath id="loss-window">
+                  <rect
+                    x="44"
+                    width="321"
+                    height="152"
+                    style={{
+                      transformOrigin: "44px 0",
+                      transform: "scaleX(" + step / max + ")",
+                    }}
+                  />
+                </clipPath>
+              </defs>
+              {[0.02, 0.03, 0.05, 0.07].map((loss) => (
+                <g key={loss}>
+                  <text x="2" y={lossY(loss) + 4}>
+                    {loss}
+                  </text>
+                  <path
+                    d={"M44 " + lossY(loss) + "h320"}
+                    stroke="var(--border)"
+                  />
+                </g>
+              ))}
+              {[0, 0.25, 0.5, 0.75, 1].map((t) => (
+                <text key={t} x={44 + 320 * t} textAnchor="middle" y="165">
+                  {Math.round(t * history[max].epoch)}
+                </text>
+              ))}
+              <g clipPath="url(#loss-window)">
+                <LossPaths history={history} />
+              </g>
+              {(["train_loss", "val_loss"] as const).map((key, i) => (
+                <circle
+                  key={key}
+                  r={4.5}
+                  fill={i ? "var(--sea)" : "var(--ink)"}
+                  style={{
+                    transform:
+                      "translate(" +
+                      (44 + (320 * step) / max) +
+                      "px," +
+                      lerp(lossY(a[key]), lossY(b[key])) +
+                      "px)",
+                  }}
                 >
-                  <CartesianGrid vertical={false} stroke="var(--border)" />
-                  <XAxis
-                    {...axis}
-                    type="number"
-                    domain={[0, history[max].epoch]}
-                    dataKey="epoch"
-                  />
-                  <YAxis
-                    {...axis}
-                    width={48}
-                    scale="log"
-                    domain={[0.02, 0.08]}
-                    ticks={[0.02, 0.03, 0.05, 0.07]}
-                  />
-                  <Tooltip
-                    contentStyle={tip}
-                    formatter={(v) => Number(v).toFixed(5)}
-                  />
-                  <Line
-                    dataKey="train_loss"
-                    name="Training"
-                    stroke="var(--ink)"
-                    strokeWidth={3}
-                    dot={step === 0 ? { r: 4 } : false}
-                    isAnimationActive={false}
-                  />
-                  <Line
-                    dataKey="val_loss"
-                    name="Validation"
-                    strokeDasharray="5 4"
-                    strokeWidth={3}
-                    stroke="var(--sea)"
-                    dot={step === 0 ? { r: 4 } : false}
-                    isAnimationActive={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
+                  <title>{frame[key].toFixed(5)}</title>
+                </circle>
+              ))}
+            </svg>
+            <Projection frame={frame} last={history[max]} />
             <p className={s.small}>
               Solid · training &nbsp; / &nbsp; Dashed · validation &nbsp; /
               &nbsp; Horizontal axis · epoch

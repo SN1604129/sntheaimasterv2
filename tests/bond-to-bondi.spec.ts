@@ -103,11 +103,7 @@ test("Bond to Bondi shows its model limits and sources on mobile and desktop", a
       await expect(
         page.getByText(/© State Government of NSW and NSW Department/),
       ).toBeVisible();
-      await expect(
-        page.getByText(
-          /SILO climate data/,
-        ),
-      ).toBeVisible();
+      await expect(page.getByText(/SILO climate data/)).toBeVisible();
       await expect(page.getByText(/Thank you to Matthew/)).toBeVisible();
       if (path === article) {
         const body = page.locator(".prose");
@@ -272,4 +268,41 @@ test("a missing model shows a retry control without invented results", async ({
   await page.unroute("**/models/bond-to-bondi/swimcast.json");
   await page.getByRole("button", { name: "Retry" }).click();
   await expect(page.locator("#fairrent")).toBeVisible();
+});
+
+test("motion keeps the rent, rainfall and threshold controls usable on a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(lab);
+  await page.getByRole("button", { name: "More bedrooms" }).click();
+  await expect(page.locator("[data-total]")).toContainText("$950");
+  await page.locator('[data-row="1"]').hover();
+  await expect(page.locator('[data-bar="1"]')).toHaveAttribute(
+    "data-focus",
+    "true",
+  );
+  await page.locator('[data-bar="4"]').hover();
+  await expect(page.locator('[data-row="4"]')).toHaveAttribute(
+    "data-focus",
+    "true",
+  );
+  const rain = page.locator("#swimcast canvas");
+  await rain.scrollIntoViewIfNeeded();
+  await expect(rain).toHaveAttribute("data-running", "true");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(rain).toHaveAttribute("data-running", "false");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(rain).toHaveAttribute("data-running", "true");
+  const threshold = page.locator("#threshold-control");
+  await threshold.press("Home");
+  await threshold.press("ArrowRight");
+  await expect(threshold).toHaveValue("1");
+  await expect(rain).toHaveAttribute("data-running", "false");
+  await page.getByLabel("Polynomial degree").press("End");
+  await expect(page.locator("#overfit")).toContainText("off scale");
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+    .toBe(375);
 });

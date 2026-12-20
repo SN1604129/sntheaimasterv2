@@ -1,35 +1,270 @@
-import { useEffect, useRef, useState } from "react";
 import {
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  ReferenceLine,
-  ResponsiveContainer,
-  Scatter,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  AnimatePresence,
+  animate,
+  motion,
+  useTransform,
+  useInView,
+  useScroll,
+  useMotionValueEvent,
+} from "motion/react";
+import { ease, useFollow, useQuiet, useRunning } from "./motion";
 import { type Story, type Bias } from "@/lib/bond-to-bondi/models";
-import { Section, axis, dollars, palette, month, tip, number } from "./shared";
+import { Section, Animated, dollars, palette, month, number } from "./shared";
 import s from "./lab.module.css";
 
+type Area = Bias["postcodes"][number];
+const compact = new Intl.NumberFormat("en", { notation: "compact" });
+function FitCharts({
+  d,
+  degree,
+  best,
+  lower,
+  upper,
+}: {
+  d: Area;
+  degree: number;
+  best: number;
+  lower: number;
+  upper: number;
+}) {
+  const fit = d.degrees[degree - 1],
+    quiet = useQuiet();
+  const lines = useRef<SVGGElement>(null);
+  const running = useRunning(lines);
+  const xx = (n: number) => 60 + (n * 326) / 23;
+  const yy = (v: number) => 207 - (190 * (v - lower)) / (upper - lower);
+  const pos = useFollow((degree - 1) / 14);
+  const marker = useTransform(pos, (n) => 326 * n);
+  const badge = useTransform(pos, (n) => 100 * n + "%");
+  const move = useTransform(pos, (n) => -100 * n + "%");
+  const current = useRef(fit.curve);
+  useLayoutEffect(() => {
+    const from = current.current;
+    const segments = Array.from(lines.current!.children);
+    const draw = (t: number) => {
+      const values = fit.curve.map((v, i) => from[i] + (v - from[i]) * t);
+      current.current = values;
+      // Each line is a horizontal unit segment. Mapping its two ends
+      // separately preserves the actual off-scale values during the morph.
+      const y = (v: number) => 207 - (190 * (v - lower)) / (upper - lower);
+      segments.forEach((line, i) => {
+        const y1 = y(values[i]),
+          y2 = y(values[i + 1]);
+        line.setAttribute(
+          "transform",
+          "matrix(1 " +
+            ((y2 - y1) * 23) / 326 +
+            " 0 1 " +
+            xx(i) +
+            " " +
+            y1 +
+            ")",
+        );
+      });
+    };
+    if (quiet || from === fit.curve) {
+      draw(1);
+      return;
+    }
+    const control = animate(0, 1, { duration: 0.44, ease, onUpdate: draw });
+    return () => control.stop();
+  }, [fit, quiet, lower, upper]);
+  const ex = (v: number) => 60 + (326 * (v - 1)) / 14;
+  const errors = d.degrees.flatMap((r) => [r.train_error, r.val_error]);
+  const min = Math.floor(Math.log10(Math.min(...errors))),
+    max = Math.ceil(Math.log10(Math.max(...errors)));
+  const ey = (v: number) => 207 - (190 * (Math.log10(v) - min)) / (max - min);
+  const ticks = Array.from(
+    { length: max - min + 1 },
+    (_, i) => 10 ** (min + i),
+  );
+  const status =
+    degree === best
+      ? "Best validation fit"
+      : degree > best
+        ? "Overfitting"
+        : "Underfitting";
+  return (
+    <div className={s.duo}>
+      <div>
+        <h3>Monthly median rent</h3>
+        <p className={s.small}>
+          Circles · training. Diamonds · validation. Red marks a miss above
+          $100.
+        </p>
+        <svg
+          className={s.curves}
+          viewBox="0 0 405 237"
+          role="img"
+          aria-label="Monthly median rent and fitted polynomial"
+        >
+          <defs>
+            <clipPath id="poly-box">
+              <rect x="57" y="16" width="334" height="192" />
+            </clipPath>
+          </defs>
+          {[0, 0.25, 0.5, 0.75, 1].map((t) => (
+            <g key={t}>
+              <path
+                d={"M60 " + (207 - 190 * t) + "h326"}
+                stroke="var(--border)"
+              />
+              <text x="52" y={211 - 190 * t} textAnchor="end">
+                {dollars(lower + (upper - lower) * t)}
+              </text>
+            </g>
+          ))}
+          {[0, 4, 8, 12, 16, 20, 23].map((x) => (
+            <text key={x} textAnchor="middle" x={xx(x)} y={228}>
+              {x}
+            </text>
+          ))}
+          <path
+            d={"M" + xx(19.5) + " 16v191"}
+            stroke="var(--muted)"
+            strokeDasharray="4 3"
+          />
+          <g clipPath="url(#poly-box)">
+            <g
+              ref={lines}
+              className={
+                running && degree >= 9 && degree > best ? s.unsteady : undefined
+              }
+              stroke="var(--sea)"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            >
+              {d.x.slice(1).map((i) => (
+                <line key={i} x2={326 / 23} vectorEffect="non-scaling-stroke" />
+              ))}
+            </g>
+          </g>
+          {d.y.map((v, i) => {
+            const missed = !d.train_mask[i] && Math.abs(fit.curve[i] - v) > 100;
+            return (
+              <g key={i} transform={"translate(" + xx(i) + " " + yy(v) + ")"}>
+                <title>
+                  {dollars(v)} / {dollars(fit.curve[i])}
+                </title>
+                {d.train_mask[i] ? (
+                  <circle r="4" fill="var(--ink)" />
+                ) : (
+                  <path
+                    d="M0 -6L5 0L0 6L-5 0Z"
+                    fill={missed ? "var(--warn)" : "var(--gold)"}
+                  />
+                )}
+                {missed && (
+                  <circle
+                    className={s.missed}
+                    r="7"
+                    fill="var(--warn)"
+                    opacity="0"
+                  />
+                )}
+              </g>
+            );
+          })}
+        </svg>
+        <div className={s.fitTrack}>
+          <motion.div style={{ x: badge }}>
+            <motion.b style={{ x: move }}>{status}</motion.b>
+          </motion.div>
+        </div>
+        <p className={s.small}>
+          Months from Dec 2024.{" "}
+          {fit.curve.some((v) => v > upper || v < lower) &&
+            "Parts of the curve go off scale. Errors include the full predictions."}
+        </p>
+      </div>
+      <div>
+        <h3>Error by degree</h3>
+        <p className={s.small}>
+          Mean absolute error on a log scale. Dashed · validation. Solid ·
+          training.
+        </p>
+        <svg
+          className={s.curves}
+          viewBox="0 0 405 237"
+          role="img"
+          aria-label="Training and validation error by degree"
+        >
+          {ticks.map((t) => (
+            <g key={t}>
+              <path d={"M60 " + ey(t) + "h326"} stroke="var(--border)" />
+              <text textAnchor="end" x="52" y={ey(t) + 4}>
+                ${compact.format(t)}
+              </text>
+            </g>
+          ))}
+          <motion.rect
+            x="52"
+            y="15"
+            width="16"
+            height="193"
+            rx="6"
+            fill="var(--sea)"
+            opacity=".18"
+            style={{ x: marker }}
+          />
+          {(["train_error", "val_error"] as const).map((key, i) => (
+            <polyline
+              key={key}
+              points={d.degrees
+                .map((r) => ex(r.degree) + "," + ey(r[key]))
+                .join(" ")}
+              stroke={palette[i]}
+              strokeWidth="2.6"
+              strokeDasharray={i ? "5 3" : undefined}
+              fill="none"
+            />
+          ))}
+          {d.degrees.map((r) => (
+            <g key={r.degree}>
+              <title>
+                {dollars(r.train_error)} / {dollars(r.val_error)}
+              </title>
+              <rect
+                x={ex(r.degree) - 10}
+                width="20"
+                height="210"
+                fill="transparent"
+              />
+              <text textAnchor="middle" x={ex(r.degree)} y="228">
+                {r.degree}
+              </text>
+            </g>
+          ))}
+        </svg>
+        <p aria-live="polite">
+          Training{" "}
+          <b>
+            <Animated value={fit.train_error} format={dollars} />
+          </b>{" "}
+          · Validation{" "}
+          <b>
+            <Animated value={fit.val_error} format={dollars} />
+          </b>
+        </p>
+      </div>
+    </div>
+  );
+}
 export function Overfit({ model }: { model: Bias }) {
   const [area, setArea] = useState(0);
   const [degree, setDegree] = useState(2);
   const d = model.postcodes[area];
-  const fit = d.degrees[degree - 1];
+
   const best = d.degrees.reduce((a, b) => (b.val_error < a.val_error ? b : a));
   const lower = Math.min(...d.y) - 100,
     upper = Math.max(...d.y) + 100;
-  const points = d.x.map((x, i) => ({
-    x,
-    train: d.train_mask[i] ? d.y[i] : null,
-    val: d.train_mask[i] ? null : d.y[i],
-    miss:
-      !d.train_mask[i] && Math.abs(fit.curve[i] - d.y[i]) > 100 ? d.y[i] : null,
-    curve: fit.curve[i],
-  }));
   return (
     <Section
       id="overfit"
@@ -59,128 +294,16 @@ export function Overfit({ model }: { model: Bias }) {
             onChange={(e) => setDegree(+e.target.value)}
           />
           <b>
-            Degree {degree} ·{" "}
-            {degree === best.degree
-              ? "Best validation fit"
-              : degree > best.degree
-                ? "Overfitting"
-                : "Underfitting"}
+            Degree <Animated value={degree} />
           </b>
         </div>
-        <div className={s.duo}>
-          <div>
-            <h3>Monthly median rent</h3>
-            <p className={s.small}>
-              Circles · training. Diamonds · validation. Red marks a miss above
-              $100.
-            </p>
-            <div className={s.chart}>
-              <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={points} margin={{ right: 15, top: 14 }}>
-                  <CartesianGrid vertical={false} stroke="var(--border)" />
-                  <XAxis dataKey="x" type="number" domain={[0, 23]} {...axis} />
-                  <YAxis
-                    {...axis}
-                    width={54}
-                    tickFormatter={dollars}
-                    domain={[lower, upper]}
-                    allowDataOverflow
-                  />
-                  <Tooltip
-                    contentStyle={tip}
-                    formatter={(v) => dollars(Number(v))}
-                  />
-                  <ReferenceLine
-                    x={19.5}
-                    stroke="var(--muted)"
-                    strokeDasharray="4 3"
-                  />
-                  <Line
-                    dataKey="curve"
-                    type="linear"
-                    dot={false}
-                    strokeWidth={2.5}
-                    stroke="var(--sea)"
-                    isAnimationActive={false}
-                  />
-                  <Scatter
-                    dataKey="train"
-                    fill="var(--ink)"
-                    isAnimationActive={false}
-                  />
-                  <Scatter
-                    dataKey="val"
-                    shape="diamond"
-                    fill="var(--gold)"
-                    isAnimationActive={false}
-                  />
-                  <Scatter
-                    dataKey="miss"
-                    shape="diamond"
-                    fill="var(--warn)"
-                    isAnimationActive={false}
-                  />
-                </ComposedChart>
-              </ResponsiveContainer>
-            </div>
-            <p className={s.small}>
-              Months from Dec 2024.{" "}
-              {fit.curve.some((v) => v > upper || v < lower) &&
-                "Parts of the curve go off scale. Errors include the full predictions."}
-            </p>
-          </div>
-          <div>
-            <h3>Error by degree</h3>
-            <p className={s.small}>
-              Mean absolute error on a log scale. Dashed · validation. Solid ·
-              training.
-            </p>
-            <div className={s.chart}>
-              <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={d.degrees} margin={{ right: 15, top: 14 }}>
-                  <CartesianGrid vertical={false} stroke="var(--border)" />
-                  <XAxis {...axis} dataKey="degree" />
-                  <YAxis
-                    {...axis}
-                    width={56}
-                    scale="log"
-                    domain={["auto", "auto"]}
-                    tickFormatter={(v) =>
-                      "$" +
-                      Intl.NumberFormat("en", { notation: "compact" }).format(v)
-                    }
-                  />
-                  <Tooltip
-                    contentStyle={tip}
-                    formatter={(v) => dollars(Number(v))}
-                  />
-                  <Line
-                    dataKey="train_error"
-                    stroke="var(--ink)"
-                    strokeWidth={2}
-                    isAnimationActive={false}
-                  />
-                  <Line
-                    dataKey="val_error"
-                    stroke="var(--sea)"
-                    strokeDasharray="5 3"
-                    strokeWidth={2}
-                    isAnimationActive={false}
-                  />
-                  <ReferenceLine
-                    x={degree}
-                    stroke="var(--muted)"
-                    strokeWidth={2}
-                  />
-                </ComposedChart>
-              </ResponsiveContainer>
-            </div>
-            <p aria-live="polite">
-              Training <b>{dollars(fit.train_error)}</b> · Validation{" "}
-              <b>{dollars(fit.val_error)}</b>
-            </p>
-          </div>
-        </div>
+        <FitCharts
+          d={d}
+          degree={degree}
+          best={best.degree}
+          lower={lower}
+          upper={upper}
+        />
         <p className={s.small}>
           Degree {best.degree} has the lowest error on these four months. The
           labels compare degrees on this split only.
@@ -227,18 +350,33 @@ function Dots({ story, rain }: { story: Story; rain: boolean }) {
             {number(n)}
           </text>
         ))}
-        <path
-          d={pairs
-            .map(
-              ([a, b]) => "M" + x(a).toFixed(1) + " " + y(b).toFixed(1) + "h.1",
-            )
-            .join("")}
-          stroke="var(--sea)"
-          strokeWidth="4"
-          opacity=".58"
-          strokeLinecap="round"
-        />
+        <defs>
+          <clipPath id={rain ? "rain-box" : "rent-box"}>
+            <rect x="55" y="10" width="424" height="304" />
+          </clipPath>
+        </defs>
+        <g clipPath={rain ? "url(#rain-box)" : "url(#rent-box)"}>
+          {Array.from({ length: rain ? 16 : 1 }, (_, i) => (
+            <path
+              key={i}
+              className={rain ? s.falling : undefined}
+              style={{ animationDelay: i * 19 + "ms" }}
+              d={pairs
+                .filter((_, j) => !rain || j % 16 === i)
+                .map(
+                  ([a, b]) =>
+                    "M" + x(a).toFixed(1) + " " + y(b).toFixed(1) + "h.1",
+                )
+                .join("")}
+              stroke="var(--sea)"
+              strokeWidth="4"
+              opacity=".58"
+              strokeLinecap="round"
+            />
+          ))}
+        </g>
         <line
+          className={s.rule}
           x1={58}
           y1={rain ? y(100) : y(0)}
           x2={474}
@@ -248,7 +386,7 @@ function Dots({ story, rain }: { story: Story; rain: boolean }) {
           strokeDasharray="6 4"
         />
       </svg>
-      <p className={s.small}>
+      <p className={s.small + " " + s.annotation}>
         {rain
           ? "X · two-day rain (mm). Y · enterococci (cfu/100 mL, log₁₀ with 1 added). Dashed line · 100."
           : "X · actual rent. Y · predicted rent. Both in AUD/week. Dashed line · exact match."}
@@ -300,21 +438,28 @@ function Ranking({ story }: { story: Story }) {
           <span key={i}>{m}</span>
         ))}
       </div>
-      {sites.map((b) => (
+      {sites.map((b, index) => (
         <div key={b.name} className={s.ranking}>
           <div className={s.between}>
             <span>
               {b.name} · {b.type}
             </span>
             <b>
-              {period
-                ? (heat.get(b.name + period)?.toFixed(1) ?? "–") + "%"
-                : b.pct_safe.toFixed(1) + "%"}
+              {period && !heat.has(b.name + period) ? (
+                "–%"
+              ) : (
+                <Animated
+                  value={period ? heat.get(b.name + period)! : b.pct_safe}
+                  format={oneDecimal}
+                />
+              )}
             </b>
           </div>
           <div className={s.track}>
             <i
+              key={period}
               style={{
+                animationDelay: index * 38 + "ms",
                 width:
                   (period ? (heat.get(b.name + period) ?? 0) : b.pct_safe) +
                   "%",
@@ -374,7 +519,7 @@ function Figure({ i, data: d }: { i: number; data: Story }) {
           (arr, j) => (
             <div key={j}>
               <h4>{j ? "Highest" : "Lowest"} medians</h4>
-              {arr.map((p) => (
+              {arr.map((p, index) => (
                 <div key={p.postcode} title={p.suburb}>
                   <div className={s.between}>
                     <span>{p.postcode}</span>
@@ -384,6 +529,7 @@ function Figure({ i, data: d }: { i: number; data: Story }) {
                     <i
                       style={{
                         background: palette[j],
+                        animationDelay: index * 34 + "ms",
                         width:
                           (100 * p.median_rent) /
                             d.postcode_extremes.priciest[0].median_rent +
@@ -402,75 +548,126 @@ function Figure({ i, data: d }: { i: number; data: Story }) {
   if (i === 4) return <Ranking story={d} />;
   const rent = i === 0;
   const trend = d.rent_trend;
-  const byType = Array.from({ length: 7 }, (_, bedrooms) => ({
-    bedrooms,
-    ...Object.fromEntries(
-      d.bedroom_cost.rows
-        .filter((a) => a.bedrooms === bedrooms)
-        .map((r) => [r.dwelling, r.median_rent]),
-    ),
-  }));
+  const rows = d.bedroom_cost.rows;
+  const range = rent
+    ? trend.points.map((p) => p.median_rent)
+    : rows.map((r) => r.median_rent);
+  const step = rent ? 20 : 250,
+    min = Math.floor(Math.min(...range) / step) * step,
+    max = Math.ceil(Math.max(...range) / step) * step;
+  const x = (n: number) =>
+    66 + (414 * n) / (rent ? trend.points.length - 1 : 6);
+  const y = (n: number) => 274 - (222 * (n - min)) / (max - min);
+  const jump = trend.points.findIndex(
+    (p) => p.month === trend.biggest_jump_month,
+  );
+  const tickValues = Array.from(
+    { length: 1 + (max - min) / step },
+    (_, i) => min + i * step,
+  );
   return (
     <>
       <h3>{rent ? "Median weekly rent" : "Rent by bedroom count"}</h3>
-      <div className={s.storyPlot}>
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart
-            data={
-              (rent ? trend.points : byType) as Record<
-                string,
-                string | number
-              >[]
-            }
-            margin={{ right: 24, top: 35 }}
-          >
-            <CartesianGrid vertical={false} stroke="var(--border)" />
-            <XAxis
-              {...axis}
-              dataKey={rent ? "month" : "bedrooms"}
-              tickFormatter={(v) => (rent ? month(v).slice(0, 3) : v)}
-              minTickGap={18}
+      <svg
+        className={s.dots}
+        viewBox="0 0 510 320"
+        role="img"
+        aria-label={rent ? "Weekly median" : "Rent by bedroom count"}
+      >
+        {tickValues.map((n) => (
+          <g key={n}>
+            <path d={"M66 " + y(n) + "h414"} stroke="var(--border)" />
+            <text x="56" y={y(n) + 5} textAnchor="end">
+              {dollars(n)}
+            </text>
+          </g>
+        ))}
+        {(rent ? [0, 4, 8, 12, 16, 20, 23] : [0, 1, 2, 3, 4, 5, 6]).map((n) => (
+          <text key={n} y="300" x={x(n)} textAnchor="middle">
+            {rent ? month(trend.points[n].month).slice(0, 3) : n}
+          </text>
+        ))}
+        {rent ? (
+          <>
+            <polyline
+              pathLength={1}
+              className={s.draw}
+              points={trend.points
+                .map((p, j) => x(j) + "," + y(p.median_rent))
+                .join(" ")}
+              fill="none"
+              stroke="var(--ink)"
+              strokeWidth="3"
             />
-            <YAxis
-              {...axis}
-              domain={["auto", "auto"]}
-              width={56}
-              tickFormatter={dollars}
-            />
-            <Tooltip contentStyle={tip} formatter={(v) => dollars(Number(v))} />
-            {rent ? (
-              <Line
-                dataKey="median_rent"
-                name="Weekly median"
-                stroke="var(--ink)"
-                dot={{ r: 3 }}
-                strokeWidth={3}
-                isAnimationActive={false}
-              />
-            ) : (
-              ["F", "H", "T"].map((key, k) => (
-                <Scatter
-                  key={key}
-                  dataKey={key}
-                  name={["Flat", "House", "Townhouse"][k]}
-                  fill={palette[k]}
-                  shape={(["circle", "square", "diamond"] as const)[k]}
-                  isAnimationActive={false}
+            {trend.points.map((p, j) => (
+              <circle
+                key={j}
+                className={s.trendDot}
+                style={{ animationDelay: j * 23 + "ms" }}
+                cx={x(j)}
+                cy={y(p.median_rent)}
+                r="4"
+                fill="var(--ink)"
+              >
+                <title>
+                  {month(p.month)} · {dollars(p.median_rent)}
+                </title>
+              </circle>
+            ))}
+            {jump > 0 && (
+              <g stroke="var(--sea)" fill="none" strokeWidth={2}>
+                <path
+                  className={s.rule}
+                  d={"M" + x(jump) + " 52V274"}
+                  strokeDasharray="5 3"
                 />
-              ))
+                <path
+                  className={s.arrow}
+                  pathLength="1"
+                  d={
+                    "M" +
+                    (x(jump) + 6) +
+                    " " +
+                    y(range[jump]) +
+                    "h12V" +
+                    y(range[jump - 1]) +
+                    "h-12 M" +
+                    (x(jump) + 76) +
+                    " " +
+                    (y(range[jump]) + 28) +
+                    "h-52l8 -6m-8 6l8 6"
+                  }
+                />
+              </g>
             )}
-            {rent && (
-              <ReferenceLine
-                x={trend.biggest_jump_month}
-                stroke="var(--sea)"
-                strokeDasharray="5 3"
-                strokeWidth={2}
-              />
-            )}
-          </ComposedChart>
-        </ResponsiveContainer>
-      </div>
-      <p className={s.small}>
+          </>
+        ) : (
+          rows.map((r) => {
+            const k = ["F", "H", "T"].indexOf(r.dwelling);
+            return (
+              <g
+                key={r.bedrooms + r.dwelling}
+                transform={
+                  "translate(" + x(r.bedrooms) + " " + y(r.median_rent) + ")"
+                }
+                fill={palette[k]}
+              >
+                <title>
+                  {["Flat", "House", "Townhouse"][k]} · {dollars(r.median_rent)}
+                </title>
+                {k === 0 ? (
+                  <circle r="5" />
+                ) : k === 1 ? (
+                  <rect x="-5" y="-5" width="10" height="10" />
+                ) : (
+                  <path d="M0 -7L6 0 0 7 -6 0Z" />
+                )}
+              </g>
+            );
+          })
+        )}
+      </svg>
+      <p className={s.small + " " + s.annotation}>
         {rent
           ? "Biggest jump · " + month(trend.biggest_jump_month)
           : "● Flat   ■ House   ◆ Townhouse · AUD/week"}
@@ -479,31 +676,48 @@ function Figure({ i, data: d }: { i: number; data: Story }) {
   );
 }
 
+function Chapter({ index, children }: { index: number; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const seen = useInView(ref, { once: true, margin: "0px 0px -8% 0px" });
+  return (
+    <div ref={ref} className={s.chapter} data-chapter={index} data-seen={seen}>
+      {children}
+    </div>
+  );
+}
+const oneDecimal = (value: number) => value.toFixed(1) + "%";
+
 export function Chapters({ data: d }: { data: Story }) {
   const [active, setActive] = useState(0);
-  const [wide, setWide] = useState(false);
+  const [wide, setWide] = useState(
+    () =>
+      typeof window !== "undefined" && matchMedia("(min-width: 901px)").matches,
+  );
   const root = useRef<HTMLDivElement>(null);
+  const entered = useInView(root, { once: true, margin: "0px 0px -12% 0px" });
   useEffect(() => {
     const query = matchMedia("(min-width: 901px)");
     const sync = () => setWide(query.matches);
     sync();
     query.addEventListener("change", sync);
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries)
-          if (e.isIntersecting)
-            setActive(Number((e.target as HTMLElement).dataset.chapter));
-      },
-      { rootMargin: "-38% 0px -40% 0px" },
-    );
-    root.current
-      ?.querySelectorAll("[data-chapter]")
-      .forEach((el) => observer.observe(el));
     return () => {
-      observer.disconnect();
       query.removeEventListener("change", sync);
     };
   }, []);
+  const quiet = useQuiet();
+  const { scrollYProgress } = useScroll({
+    target: root,
+    offset: ["start center", "end center"],
+  });
+  useMotionValueEvent(scrollYProgress, "change", () => {
+    const list = root.current?.querySelectorAll<HTMLElement>("[data-chapter]");
+    if (!list) return;
+    let current = 0;
+    for (const c of list)
+      if (c.getBoundingClientRect().top <= innerHeight * 0.5)
+        current = Number(c.dataset.chapter);
+    setActive(current);
+  });
   const { points, pct_change } = d.rent_trend;
   const first = d.postcode_extremes.cheapest[0],
     last = d.postcode_extremes.priciest[0],
@@ -512,10 +726,10 @@ export function Chapters({ data: d }: { data: Story }) {
   const chapters = [
     [
       "The rent squeeze",
-      "Median weekly rent " +
-        (pct_change >= 0 ? "rose " : "fell ") +
-        Math.abs(pct_change).toFixed(1) +
-        "%",
+      <>
+        Median weekly rent {pct_change >= 0 ? "rose " : "fell "}
+        <Animated enter value={Math.abs(pct_change)} format={oneDecimal} />
+      </>,
       dollars(points[0].median_rent) +
         " in " +
         month(points[0].month) +
@@ -527,7 +741,14 @@ export function Chapters({ data: d }: { data: Story }) {
     ],
     [
       "The postcode gap",
-      dollars(last.median_rent - first.median_rent) + " separates the two ends",
+      <>
+        <Animated
+          enter
+          value={last.median_rent - first.median_rent}
+          format={dollars}
+        />{" "}
+        separates the two ends
+      </>,
       first.suburb +
         " (" +
         first.postcode +
@@ -539,13 +760,22 @@ export function Chapters({ data: d }: { data: Story }) {
     ],
     [
       "The next bedroom",
-      dollars(d.bedroom_cost.per_extra_bedroom) + " more per week on average",
+      <>
+        <Animated
+          enter
+          value={d.bedroom_cost.per_extra_bedroom}
+          format={dollars}
+        />{" "}
+        more per week on average
+      </>,
       "This averages the differences between neighbouring bedroom counts for the same dwelling type. Size and location can also change.",
     ],
     [
       "After the rain",
-      bins.at(-1)!.pct_unsafe.toFixed(1) +
-        "% above the cutoff after more than 20 mm",
+      <>
+        <Animated enter value={bins.at(-1)!.pct_unsafe} format={oneDecimal} />{" "}
+        above the cutoff after more than 20 mm
+      </>,
       "On dry days the share was " +
         bins[0].pct_unsafe.toFixed(1) +
         "%. The scatter shows a sample of " +
@@ -554,10 +784,11 @@ export function Chapters({ data: d }: { data: Story }) {
     ],
     [
       "Around the coast",
-      sites[0].name +
-        " recorded " +
-        sites[0].pct_safe.toFixed(1) +
-        "% at or below 100",
+      <>
+        {sites[0].name} recorded{" "}
+        <Animated enter value={sites[0].pct_safe} format={oneDecimal} /> at or
+        below 100
+      </>,
       "That covers " +
         sites[0].n +
         " samples. At " +
@@ -568,7 +799,10 @@ export function Chapters({ data: d }: { data: Story }) {
     ],
     [
       "The model check",
-      "An average miss of " + dollars(d.model_check.mae) + " a week",
+      <>
+        An average miss of{" "}
+        <Animated enter value={d.model_check.mae} format={dollars} /> a week
+      </>,
       "The dots cover " +
         d.model_check.points.length +
         " held-out rentals. Higher rents are often underestimated. The error figure uses the full test quarter.",
@@ -581,32 +815,52 @@ export function Chapters({ data: d }: { data: Story }) {
       title="Sydney in data"
       lead="From Bond to Bondi in six charts. Scroll through the evidence behind both models."
     >
-      <div ref={root} className={s.story}>
-        <div>
-          {chapters.map(([name, title, copy], i) => (
-            <div className={s.chapter} data-chapter={i} key={i}>
-              <p className="eyebrow">
-                0{i + 1} / {name}
-              </p>
-              <h3>{title}</h3>
-              <p>{copy}</p>
-              {i === 5 && <a href="#fairrent">Try it yourself ↑</a>}
-              {!wide && (
-                <div className={s.panel}>
-                  <Figure i={i} data={d} />
-                </div>
-              )}
-            </div>
+      <div ref={root} className={s.chapters}>
+        <div className={s.progress} aria-hidden="true">
+          <motion.div
+            style={{ scaleX: quiet ? active / 5 : scrollYProgress }}
+          />
+          {chapters.map((_, i) => (
+            <i key={i} data-on={active >= i} />
           ))}
         </div>
-        {wide && (
-          <div className={s.sticky}>
-            <div className={s.panel}>
-              <p className="eyebrow">{chapters[active][0]}</p>
-              <Figure key={active} i={active} data={d} />
-            </div>
+        <div className={s.story}>
+          <div>
+            {chapters.map(([name, title, copy], i) => (
+              <Chapter index={i} key={i}>
+                <p className="eyebrow">
+                  0{i + 1} / {name}
+                </p>
+                <h3>{title}</h3>
+                <p>{copy}</p>
+                {i === 5 && <a href="#fairrent">Try it yourself ↑</a>}
+                {!wide && (
+                  <div className={s.panel}>
+                    <Figure i={i} data={d} />
+                  </div>
+                )}
+              </Chapter>
+            ))}
           </div>
-        )}
+          {wide && (
+            <div className={s.sticky} data-seen={entered}>
+              <div className={s.panel}>
+                <AnimatePresence initial={false} mode="popLayout">
+                  <motion.div
+                    key={active}
+                    initial={quiet ? false : { opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: quiet ? 0 : -7 }}
+                    transition={{ duration: quiet ? 0 : 0.32, ease }}
+                  >
+                    <p className="eyebrow">{chapters[active][0]}</p>
+                    <Figure i={active} data={d} />
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </Section>
   );

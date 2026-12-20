@@ -1,9 +1,10 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { animate, useInView } from "motion/react";
+import { ease, useQuiet, useEntrance } from "./motion";
 import s from "./lab.module.css";
-export const dollars = (n: number) =>
-  "$" + Math.round(n).toLocaleString("en-AU");
+export const dollars = (n: number) => "$" + integer.format(Math.round(n));
 export const pct = (n: number) => (n * 100).toFixed(1) + "%";
-export const number = (n: number) => Math.round(n).toLocaleString("en-AU");
+export const number = (n: number) => integer.format(Math.round(n));
 export const month = (date: string) =>
   new Date(date + "-01T00:00:00Z").toLocaleDateString("en-AU", {
     month: "short",
@@ -11,48 +12,53 @@ export const month = (date: string) =>
     timeZone: "UTC",
   });
 export const palette = ["var(--ink)", "var(--sea)", "var(--gold)"];
-export const axis = {
-  fontSize: 11,
-  stroke: "var(--muted)",
-  axisLine: false,
-  tickLine: false,
-};
-export const tip = {
-  fontSize: 12,
-  backgroundColor: "var(--surface)",
-  border: "1px solid var(--border)",
-  borderRadius: 5,
-};
+const integer = new Intl.NumberFormat("en-AU", { maximumFractionDigits: 0 });
 export function Animated({
   value,
   format = number,
+  delay = 0,
+  enter = false,
 }: {
   value: number;
   format?: (n: number) => string;
+  delay?: number;
+  enter?: boolean;
 }) {
+  const [initial] = useState(enter ? 0 : value);
   const element = useRef<HTMLSpanElement>(null);
-  const prev = useRef(0);
+  const current = useRef(enter ? 0 : value);
+  const visible = useInView(element, { once: true, initial: !enter });
+  const quiet = useQuiet();
   useEffect(() => {
     const el = element.current;
     if (!el) return;
-    const from = prev.current;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      el.textContent = format(value);
-      prev.current = value;
+    const draw = (n: number) => {
+      current.current = n;
+      const label = format(n);
+      if (el.textContent !== label) el.textContent = label;
+    };
+    if (quiet || value === current.current) {
+      draw(value);
       return;
     }
-    let id = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const progress = Math.min(1, Math.max(0, (now - start) / 350));
-      prev.current = from + (value - from) * (1 - (1 - progress) ** 3);
-      el.textContent = format(prev.current);
-      if (progress < 1) id = requestAnimationFrame(tick);
-    };
-    tick(start);
-    return () => cancelAnimationFrame(id);
-  }, [value, format]);
-  return <span ref={element}>{format(value)}</span>;
+    if (enter && !visible) return;
+    draw(current.current);
+    const control = animate(current.current, value, {
+      duration: 0.45,
+      delay,
+      ease,
+      onUpdate: draw,
+      onComplete: () => draw(value),
+    });
+    return () => control.stop();
+  }, [value, format, delay, visible, quiet, enter]);
+  return (
+    <span className={s.count} role="group" aria-label={format(value)}>
+      <span ref={element} aria-hidden="true">
+        {quiet ? format(value) : format(initial)}
+      </span>
+    </span>
+  );
 }
 export function Section({
   id,
@@ -67,8 +73,9 @@ export function Section({
   lead: string;
   children: ReactNode;
 }) {
+  const entrance = useEntrance<HTMLElement>();
   return (
-    <section className={s.section} id={id}>
+    <section {...entrance} className={s.section} id={id}>
       <p className="eyebrow">{index}</p>
       <h2>{title}</h2>
       <p className={s.lead}>{lead}</p>

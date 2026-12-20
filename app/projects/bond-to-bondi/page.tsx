@@ -34,7 +34,20 @@ export default function Page() {
         <div>
           <p className="eyebrow">Project · Crack AI Interviews Week 1</p>
           <h1>
-            Bond to <em>Bondi</em>
+            Bond to{" "}
+            <em>
+              Bondi
+              <svg viewBox="0 0 180 14" aria-hidden="true">
+                <path
+                  pathLength="1"
+                  d="M2 8 Q13 0 24 8 T46 8 T68 8 T90 8 T112 8 T134 8 T156 8 T178 8"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </em>
           </h1>
           <p>
             How does your rent compare with Sydney’s? What does rain tell us
@@ -54,7 +67,7 @@ export default function Page() {
           </div>
         </div>
         <Image
-          src="/bond-to-bondi.svg"
+          src="/bond-to-bondi.svg#harbour"
           priority
           unoptimized
           width={560}
