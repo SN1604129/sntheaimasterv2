@@ -1,0 +1,193 @@
+Backprop is the chain rule, applied from the loss back to the first layer. This post works it out by hand, codes it in NumPy, then covers the interview questions built on it.
+
+In Week 1, logistic regression drew one straight line between two classes. Some data can’t be split by a straight line, and that is where a neural network helps.
+
+## What a neural network is
+
+A neural network is a stack of simple steps. Each layer does two things:
+
+1. **Linear step:** multiply the inputs by weights and add a bias.
+2. **Activation:** pass the result through a non-linear function such as ReLU.
+
+For one hidden layer and a yes/no output:
+
+$$
+\begin{aligned} z_1 &= XW_1 + b_1 \\ a_1 &= \mathrm{ReLU}(z_1) \\ z_2 &= a_1W_2 + b_2 \\ \hat{y} &= \sigma(z_2) \end{aligned}
+$$
+
+The last line is logistic regression. The hidden layer’s job is to turn the raw inputs into features that a straight line can separate.
+
+**Why the activation matters:** without it, two linear layers collapse into one. (XW₁)W₂ is the same as X(W₁W₂), so the depth adds nothing.
+
+## Backprop, worked by hand
+
+Training repeats four steps: predict, measure the loss, find each weight’s gradient, then nudge each weight against its gradient. Backprop is the third step.
+
+Take the smallest possible network: one input, one hidden unit, one output, no biases. Let x = 2, w₁ = 0.5, w₂ = −1, and the true label y = 1.
+
+**Forward pass**
+
+| Step | Calculation | Value |
+| --- | --- | --- |
+| z₁ | 0.5 × 2 | 1 |
+| a₁ | ReLU(1) | 1 |
+| z₂ | −1 × 1 | −1 |
+| ŷ | sigmoid(−1) | 0.269 |
+| Loss | −ln(0.269) | 1.313 |
+
+The label is 1 and the network says 0.269, so the loss is high.
+
+**Backward pass**
+
+Start at the loss and multiply local derivatives on the way back:
+
+$$
+\frac{\partial L}{\partial w_1} = \frac{\partial L}{\partial z_2} \cdot \frac{\partial z_2}{\partial a_1} \cdot \frac{\partial a_1}{\partial z_1} \cdot \frac{\partial z_1}{\partial w_1}
+$$
+
+| Gradient | Calculation | Value |
+| --- | --- | --- |
+| ∂L/∂z₂ | ŷ − y = 0.269 − 1 | −0.731 |
+| ∂L/∂w₂ | −0.731 × a₁ | −0.731 |
+| ∂L/∂w₁ | −0.731 × w₂ × 1 × x | 1.462 |
+
+Both weights reuse ∂L/∂z₂. Computing it once and passing it back is what makes backprop fast.
+
+**Update**
+
+With a learning rate of 0.1, w₁ becomes 0.354 and w₂ becomes −0.927. Run the forward pass again: ŷ rises to 0.342 and the loss falls from 1.313 to 1.074. One step, and the network is less wrong.
+
+## From scratch in NumPy
+
+The dataset is scikit-learn’s two moons: 1,000 points in two interlocking curves, with 800 for training and 200 for testing. The network has 2 inputs, 16 hidden units and 1 output, which is 65 parameters.
+
+**Setup and forward pass**
+
+```python
+import numpy as np
+from sklearn.datasets import make_moons
+from sklearn.model_selection import train_test_split
+
+X, y = make_moons(n_samples=1000, noise=0.2, random_state=42)
+y = y.reshape(-1, 1)
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42)
+
+def sigmoid(z):
+    return 1 / (1 + np.exp(-z))
+
+def init(n_in, n_hidden, rng):
+    return {
+        "W1": rng.normal(size=(n_in, n_hidden)) * np.sqrt(2 / n_in),
+        "b1": np.zeros((1, n_hidden)),
+        "W2": rng.normal(size=(n_hidden, 1)) * np.sqrt(1 / n_hidden),
+        "b2": np.zeros((1, 1)),
+    }
+
+def forward(X, p):
+    z1 = X @ p["W1"] + p["b1"]
+    a1 = np.maximum(0, z1)          # ReLU
+    z2 = a1 @ p["W2"] + p["b2"]
+    return z1, a1, sigmoid(z2)
+```
+
+**Backward pass and training**
+
+```python
+def backward(X, y, p, z1, a1, y_hat):
+    dz2 = (y_hat - y) / len(X)               # error at the output
+    dz1 = (dz2 @ p["W2"].T) * (z1 > 0)       # error sent back through ReLU
+    return {
+        "W2": a1.T @ dz2,
+        "b2": dz2.sum(axis=0, keepdims=True),
+        "W1": X.T @ dz1,
+        "b1": dz1.sum(axis=0, keepdims=True),
+    }
+
+p = init(2, 16, np.random.default_rng(0))
+
+for step in range(2001):
+    z1, a1, y_hat = forward(X_train, p)
+    grads = backward(X_train, y_train, p, z1, a1, y_hat)
+    for k in p:
+        p[k] -= 0.5 * grads[k]               # learning rate 0.5
+
+accuracy = np.mean((forward(X_test, p)[2] > 0.5) == y_test)
+print(accuracy)   # 0.985
+```
+
+**Result:** the network gets 98.5% test accuracy. Logistic regression on the same split gets 86%, because its boundary can only be a straight line. Across five random seeds the network stayed between 98.5% and 99%.
+
+**Check the gradients:** nudge each weight slightly, measure how the loss changes, and compare that with backprop’s answer. Here the largest difference across all 65 parameters was about 1e-11, so the backward pass is correct.
+
+## What breaks, and why
+
+Interviewers like these because each one tests whether you understand the gradient, not just the code.
+
+### Bad initialisation
+
+- **All zeros:** with ReLU, the hidden outputs and W₂ are both zero, so no weight gets a gradient. Accuracy stays at 50%.
+- **All the same value:** every hidden unit gets the same gradient and stays identical, so 16 units act like one. Accuracy stops at 86%, no better than logistic regression.
+- **Fix:** random weights, scaled to the layer size. He initialisation suits ReLU, and Xavier suits tanh and sigmoid.
+
+### Learning rate
+
+Same network, same 2,001 steps, only the learning rate changes:
+
+| Learning rate | Training loss | Test accuracy | What happened |
+| --- | --- | --- | --- |
+| 0.001 | 0.443 | 80% | Too slow, still learning |
+| 0.01 | 0.286 | 86.5% | Slow |
+| 0.5 | 0.070 | 98.5% | Works well |
+| 5 | 0.062 | 97.5% | Lower training loss, slightly worse on test |
+| 50 | 5.409 | 50% | Diverged |
+
+### Vanishing gradients
+
+The sigmoid’s slope is never more than 0.25. Backprop multiplies one slope per layer, so the signal shrinks fast as it travels back.
+
+In a random 10-layer network with 64 units per layer, the first layer’s gradient compared with the last layer’s was:
+
+- **Sigmoid with Xavier initialisation:** about 0.000004 times the size, so the early layers barely learn.
+- **ReLU with He initialisation:** about 1.2 times the size, so the signal survives.
+
+The usual fixes are ReLU-style activations, scaled initialisation, normalisation layers and residual connections. Transformers rely on the last two.
+
+## Interview questions to practise
+
+Answer each one out loud in under a minute before you read the answer.
+
+1. **Explain backprop simply.**
+
+   It finds how much each weight contributed to the loss. It starts at the loss and applies the chain rule layer by layer, reusing each layer’s result for the one before it.
+2. **What is the difference between backprop and gradient descent?**
+
+   Backprop computes the gradients. Gradient descent uses them to update the weights.
+3. **Why do we need non-linear activations?**
+
+   Without them, any number of layers equals one linear layer, so the network can only draw straight boundaries.
+4. **Why can’t we initialise every weight to the same value?**
+
+   Units in a layer would get identical gradients and never learn different features. Random values break that symmetry.
+5. **Your loss becomes NaN after a few steps. What do you check?**
+
+   First lower the learning rate. Then look for log(0) or overflow, bad values in the data, and exploding gradients. Gradient clipping helps with the last one.
+6. **Why does the gradient at the output simplify to ŷ − y?**
+
+   The derivative of cross-entropy has ŷ(1 − ŷ) in its denominator, and the sigmoid’s derivative is ŷ(1 − ŷ). They cancel.
+7. **What is a dying ReLU, and how do you fix it?**
+
+   A unit whose input is negative for every example outputs zero and gets no gradient, so it stops learning. Try a lower learning rate, Leaky ReLU or GELU.
+8. **Why does training need more memory than inference?**
+
+   The backward pass needs the activations from the forward pass, so they must be stored. Training also keeps gradients and optimiser state.
+
+## Try it yourself
+
+- Redo the hand calculation with y = 0. Which way does each weight move now?
+- Change the hidden layer to 2 units, then 64. What happens to test accuracy?
+- Swap ReLU for tanh. Only two lines change: the activation, and its slope in the backward pass.
+
+## Next up
+
+Attention and transformers: self-attention from scratch, and why it replaced recurrent networks for language.
