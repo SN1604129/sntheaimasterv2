@@ -1,15 +1,15 @@
 export const profile = {
   brand: "SN The AI Master",
   name: "Sudipta Nath",
-  role: "AI Engineer",
+  role: "Gen AI Engineer",
   location: "Sydney, Australia",
-  availability: "Open to AI Engineer roles",
+  availability: "Gen AI Engineer at LiveHaat AI",
   email: "sudipta1604129@gmail.com",
   github: "https://github.com/SN1604129",
   url: "https://sntheaimaster.com",
   resume: "/Sudipta-Nath-Resume.pdf",
   headline:
-    "AI Engineer building LLM, RAG and agentic systems that work on messy real-world data.",
+    "Gen AI Engineer at LiveHaat AI, building LLM, RAG and agentic systems that work on messy real-world data.",
   proof:
     "Built a document-forensics LLM pipeline at Truuth: 40/40 tampered documents detected, zero false positives.",
   proofNote:
@@ -64,6 +64,13 @@ export const skills = [
 ];
 
 export const timeline = [
+  {
+    date: "Current",
+    title: "Gen AI Engineer",
+    organisation: "LiveHaat AI",
+    description:
+      "Building generative AI systems at LiveHaat AI.",
+  },
   {
     date: "Completed June 2026",
     title: "AI Engineer Intern",

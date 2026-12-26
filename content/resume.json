@@ -1,12 +1,20 @@
 {
   "name": "Sudipta Nath",
-  "title": "AI Engineer",
+  "title": "Gen AI Engineer",
   "location": "Sydney, Australia",
   "email": "sudipta1604129@gmail.com",
   "github": "https://github.com/SN1604129",
   "website": "https://sntheaimaster.com",
-  "summary": "AI Engineer building LLM, RAG and multimodal systems, with experience in document forensics, multilingual dialogue and full-stack delivery. Master of IT (Artificial Intelligence), Macquarie University, completed July 2026.",
+  "summary": "Gen AI Engineer at LiveHaat AI, building LLM, RAG and multimodal systems, with experience in document forensics, multilingual dialogue and full-stack delivery. Master of IT (Artificial Intelligence), Macquarie University, completed July 2026.",
   "experience": [
+    {
+      "role": "Gen AI Engineer",
+      "organisation": "LiveHaat AI",
+      "date": "Current",
+      "bullets": [
+        "Building generative AI systems at LiveHaat AI."
+      ]
+    },
     {
       "role": "AI Engineer Intern",
       "organisation": "Truuth, Sydney",

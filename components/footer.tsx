@@ -11,7 +11,7 @@ export function Footer() {
           <Link href="/">
             <Brand />
           </Link>
-          <p>{profile.name} · AI Engineer · Sydney</p>
+          <p>{profile.name} · Gen AI Engineer at LiveHaat AI · Sydney</p>
         </div>
         <div className="footer-contact">
           <span>{footerContent.invitation}</span>
