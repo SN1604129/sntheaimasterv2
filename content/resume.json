@@ -1,18 +1,20 @@
 {
   "name": "Sudipta Nath",
-  "title": "Gen AI Engineer",
+  "title": "Applied AI Engineer",
   "location": "Sydney, Australia",
   "email": "sudipta1604129@gmail.com",
   "github": "https://github.com/SN1604129",
   "website": "https://sntheaimaster.com",
-  "summary": "Gen AI Engineer at LiveHaat AI, building LLM, RAG and multimodal systems, with experience in document forensics, multilingual dialogue and full-stack delivery. Master of IT (Artificial Intelligence), Macquarie University, completed July 2026.",
+  "summary": "Applied AI Engineer at LiveHaat AI, building LLM, RAG and multimodal systems, with experience in document forensics, multilingual dialogue and full-stack delivery. Master of IT (Artificial Intelligence), Macquarie University, completed July 2026.",
   "experience": [
     {
-      "role": "Gen AI Engineer",
+      "role": "Applied AI Engineer",
       "organisation": "LiveHaat AI",
       "date": "Current",
       "bullets": [
-        "Building generative AI systems at LiveHaat AI."
+        "Built LiveHaat's AI website builder: a FastAPI service where Claude must return one validated tool call (build_site or update_site), with versioned prompts and a retry that feeds the validation error back.",
+        "Wrote hallucination checks that flag phone numbers, prices, years and award claims missing from the business's own details, and log tokens, estimated cost and latency per attempt.",
+        "Built the public AI chat assistant with message and session limits, a daily cost cap that fails closed, prompt-injection refusal and a human handoff by email."
       ]
     },
     {

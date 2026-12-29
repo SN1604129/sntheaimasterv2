@@ -58,7 +58,7 @@ export default function BlogPage() {
             <BrandMark />
             <span>
               By {profile.name}
-              <small>Gen AI Engineer · LiveHaat AI</small>
+              <small>Applied AI Engineer · LiveHaat AI</small>
             </span>
           </div>
         </div>

@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 export const alt =
-  "Sudipta Nath — Gen AI Engineer at LiveHaat AI. LLMs, RAG and multimodal systems.";
+  "Sudipta Nath — Applied AI Engineer at LiveHaat AI. LLMs, RAG and multimodal systems.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const dynamic = "force-static";
@@ -78,7 +78,7 @@ export default function OpenGraphImage() {
         >
           <span style={{ display: "flex" }}>sntheaimaster.com</span>
           <span style={{ display: "flex", color: "#b2efd6" }}>
-            Gen AI Engineer at LiveHaat AI ↗
+            Applied AI Engineer at LiveHaat AI ↗
           </span>
         </div>
       </div>

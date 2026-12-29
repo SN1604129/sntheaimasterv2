@@ -1,31 +1,35 @@
-At [LiveHaat AI](https://livehaat.com.au/en) I build the AI behind four parts of the product. Our customers are Sydney shops, salons, trades and cafés. Most have no technical staff, so the AI has to save them time without creating new work.
+I'm an Applied AI Engineer at [LiveHaat AI](https://livehaat.com.au/en). LiveHaat builds AI tools for Sydney shops, salons, trades and cafés. The platform is still being built, so the site shows demo data for now. These are the parts I work on.
 
 ## 1. The AI website builder
 
-A business owner describes their business, and the builder drafts the pages. They can ask it to change anything, such as the text, the sections or the tone.
+A business owner fills in their details, such as name, services, hours and photos. The builder turns those details into a one-page website, and the owner can then change it by chatting.
 
-My work is generating and editing the pages: turning a short description into a usable first draft, and making each edit change only what the owner asked for. The owner reviews the site before it is published. Nothing goes live without them.
+- **Model:** a Python FastAPI service calls Claude (Sonnet 5.6 by default).
+- **Structured output:** Claude has to answer with exactly one tool call, `build_site` for a new site or `update_site` for an edit. Plain text is rejected.
+- **Validation and retry:** Pydantic checks the result against the site schema. If the check fails, the error goes back to the model and it gets one more attempt.
+- **Versioned prompts:** prompts live in files (`generate_v1`, `edit_v1`), so a prompt change can be tested and rolled back like code.
+- **A facts rule:** use only the details the owner gave. Never invent prices, reviews, awards, opening hours or contact details.
 
-## 2. The public AI chat assistant
+The owner reviews the site before it goes live. Published sites are served at `{name}.livehaat.com.au`.
 
-The [chat assistant](https://livehaat.com.au/en/chat) talks to visitors. It helps them name their problem and points them to the service that fits.
+## 2. Hallucination checks
 
-I work on what it says and where it stops. It tells people it is an AI, not a person. It does not promise prices or outcomes. When a question needs a human, it offers a "Talk to a human" form instead of guessing.
+A rule in a prompt does not stop a model from breaking it, so I check every result. The eval code looks through the generated copy for phone numbers, prices, years and award claims, then flags any that do not appear in the owner's own details. It handles Bangla digits and both A$ and taka amounts, because the builder can also write in Bangla.
 
-## 3. The message-to-order agent
+Every attempt also records the model, prompt version, tokens, estimated cost, latency and whether validation passed. That lets me compare prompts and models on cost as well as quality.
 
-Many small businesses take orders by text, so orders arrive as messages like "2 flat whites and a banana bread for 8:30, pick up." The agent turns a message like that into a structured order: the items, quantities, time and pickup or delivery.
+## 3. The public chat assistant
 
-Most of the work is in the messy cases: missing details, items that aren't on the menu, and messages that combine two requests. When the agent isn't sure, it asks instead of filling the gap itself.
+The [chat assistant](https://livehaat.com.au/en/chat) helps visitors work out what their business needs.
 
-## 4. Automation and integrations
+- **What it says:** it states that it is an AI, asks one question at a time, and never invents prices, guarantees or statistics. If someone asks it to ignore its instructions, it declines briefly and goes back to their business problem.
+- **Limits:** messages can be up to 2,000 characters, and a session can have up to 30 messages. A shared daily cost cap fails closed: if usage can't be reserved, the chat stops instead of spending more.
+- **Human handoff:** a visitor can ask for a person at any point. The request is stored and emailed to the team, with a limit of three requests per email address in 24 hours.
 
-The last part connects AI to the tools a business already uses: bookings, reminders, scheduled social posts, point-of-sale and stock records.
+## 4. Approval-first agents
 
-Here the work is mostly engineering. The AI's output has to arrive in the right system and in the right format, and a person has to be able to check it afterwards.
+On the homepage, four agents show where the product is heading: order, booking, social post and customer reply. Each follows the same steps. A message arrives, the agent prepares a draft, and the owner approves it. For now these are interactive demos, not live agents.
 
-## What ties it together
+## The thread through all of it
 
-In all four, the AI does the first draft and a person stays in control. The owner approves the website, the human form backs up the chat assistant, and the order agent asks when it's unsure. For a café or salon, one wrong order or price can cost a customer, so getting this right matters more than adding features.
-
-I'll write more as these systems develop.
+The model writes the first draft. Code checks it, and a person approves it. A small business can't afford an invented price or a wrong order, so most of my work is on those checks, limits and approval steps.

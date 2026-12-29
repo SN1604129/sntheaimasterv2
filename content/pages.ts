@@ -1,8 +1,8 @@
 /** Authored page copy. Projects, profile, services and posts have dedicated data files. */
 export const home = {
-  eyebrow: "Sudipta Nath / Gen AI Engineer at LiveHaat AI",
+  eyebrow: "Sudipta Nath / Applied AI Engineer at LiveHaat AI",
   headline: {
-    lead: "Gen AI Engineer.",
+    lead: "Applied AI Engineer.",
     accent: "Working systems. Clear evidence.",
   },
   description:
@@ -31,7 +31,7 @@ export const home = {
     lead: "A role, an idea,",
     end: "a difficult problem.",
     description:
-      "I’m a Gen AI Engineer at LiveHaat AI, and open to conversations about scoped AI projects.",
+      "I’m a Applied AI Engineer at LiveHaat AI, and open to conversations about scoped AI projects.",
   },
 };
 

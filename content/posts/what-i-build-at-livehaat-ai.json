@@ -1,10 +1,10 @@
 {
-  "title": "What I Build as a Gen AI Engineer at LiveHaat AI",
-  "description": "The four AI systems I work on at LiveHaat AI: a website builder, a public chat assistant, a message-to-order agent and small-business automation.",
+  "title": "What I Build as an Applied AI Engineer at LiveHaat AI",
+  "description": "The AI website builder, hallucination checks and chat assistant I build at LiveHaat AI, and the approval-first agents we're designing.",
   "category": "AI for Business",
   "tags": [
     "LiveHaat AI",
-    "AI Agents",
+    "LLM Engineering",
     "Small Business"
   ],
   "published": true,
