@@ -9,5 +9,11 @@
   ],
   "published": true,
   "publishedAt": "2026-12-29",
-  "projectSlug": null
+  "projectSlug": null,
+  "image": {
+    "src": "/blog/what-i-build-at-livehaat-ai/cover.png",
+    "alt": "What I Build at LiveHaat AI: business details, Claude drafts, code checks, owner approves.",
+    "width": 1200,
+    "height": 630
+  }
 }
